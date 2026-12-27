@@ -1,352 +1,931 @@
-# AWS Terraform Multi-Environment Infrastructure
+<div align="center">
+<img src="assets/diagrams/hero.svg" alt="HealthCare-APP CI Pipeline" width="100%">
 
-An AWS practice project built with Terraform: reusable modules, a dev environment, remote state in S3, and a simple single-folder setup (`standalone`).
+# HealthCare-APP CI Pipeline
 
-- **Region:** ap-south-1 (Mumbai)
-- **Tools used:** Terraform 1.16.5, AWS CLI 2.37.10, Git 2.53.0, VS Code with Ubuntu (WSL)
-- **Detailed notes:** the `docs/` folder
+**A hospital check-up for code: every push is scanned, tested, quality-checked and packed as a Docker image.**
 
-I started from reference code, built my own repository, and made changes and fixes for my AWS setup. This is a learning project, not a production system. Practice resources are destroyed after use.
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
+![Java](https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![Maven](https://img.shields.io/badge/Maven-build-C71A36?style=for-the-badge&logo=apachemaven&logoColor=white)
+![SonarCloud](https://img.shields.io/badge/SonarCloud-Quality_Gate-F3702A?style=for-the-badge&logo=sonarcloud&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Hub-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![AWS EC2](https://img.shields.io/badge/AWS-EC2_runner-FF9900?style=for-the-badge&logo=amazonec2&logoColor=white)
+![Jira](https://img.shields.io/badge/Jira-CP--1-0052CC?style=for-the-badge&logo=jira&logoColor=white)
+
+</div>
+
+## Highlights
+
+| | |
+|---|---|
+| **Goal** | Build a Continuous Integration (CI) pipeline for a monorepo with 5 Java Spring Boot services. |
+| **Result** | 15 green jobs in one run (5 unit tests, 5 Sonar scans, 5 Docker pushes). Run #10 took 2 min 37 s. |
+| **Skills shown** | GitHub Actions, matrix builds, path filters, Maven, Docker, SonarCloud, secrets, self-hosted runner, troubleshooting |
+| **Cloud and OS** | AWS EC2 (Ubuntu 24.04) for the runner. Ubuntu on WSL2 and VS Code on my machine. |
+| **Team workflow** | Jira epic CP-1. The ticket key is in the branch name and the commit message. Pull request, then merge. |
+| **Safe by design** | Tokens are GitHub secrets. The workflow token is read-only. No password is stored in the repo. |
+| **Proof** | Every error and every screenshot below is from my own run. Commands are highlighted in the pictures. |
 
 ## Contents
-1. [Architecture](#architecture)
-2. [Project structure](#project-structure)
-3. [Core theory](#core-theory)
-4. [Before you run](#before-you-run)
-5. [Steps 1 to 14](#steps-1-to-14)
-6. [Troubleshooting](#troubleshooting)
-7. [Security](#security)
-8. [Limits and next improvements](#limits-and-next-improvements)
+
+1. [Project overview](#project-overview)
+2. [Tools used](#tools-used)
+3. [Architecture](#architecture)
+4. [Project flow](#project-flow)
+5. [CI theory in simple words](#ci-theory-in-simple-words)
+6. [Jira: how I managed the work](#jira-how-i-managed-the-work)
+7. [Step-by-step guide](#step-by-step-guide)
+8. [Results](#results)
+9. [All problems and fixes](#all-problems-and-fixes)
+10. [Final project structure](#final-project-structure)
+11. [Run it yourself](#run-it-yourself)
+
+---
+
+## Project overview
+
+### The problem
+
+A team changes code many times a day. If a person builds, tests and packs every change by hand, it is slow. People forget steps. A bug is found late, after other people already used the code.
+
+### The idea
+
+A hospital does not treat a patient by guessing. The patient goes through a fixed path: **reception, scan, lab, pharmacy**. My pipeline treats code in the same way.
+
+| Hospital | My pipeline |
+|---|---|
+| Reception checks who arrived | `detect-changes` finds which service folder changed |
+| Scan room | Maven builds and runs unit tests |
+| Lab | SonarCloud checks code quality |
+| Pharmacy | Docker builds the image and pushes it to Docker Hub |
+| Night shift | A self-hosted runner on AWS EC2 |
+| Patient record | Jira ticket CP-1 and the commit history |
+
+### The solution
+
+One push to GitHub starts the pipeline. No one clicks anything. If a stage fails, the next stage does not start.
+
+### What this project builds
+
+- A GitHub Actions workflow that tests 5 services **at the same time** (matrix).
+- A SonarCloud scan for each service.
+- A Docker image for each service, tagged with the **commit SHA** and `latest`.
+- A **path-based** workflow that builds only the service whose folder changed.
+- A **self-hosted runner** on AWS EC2.
+- A Jira epic that tracks the work.
+
+### Result
+
+All 5 services pass tests and Sonar. All 5 images are on Docker Hub. A change in one service builds only that service.
+
+### What you will learn
+
+- How a CI pipeline is built step by step.
+- How to keep secrets out of code.
+- How to find the real cause of a failed run from its log.
+- How a monorepo builds only what changed.
+
+---
+
+## Tools used
+
+<div align="center"><img src="assets/diagrams/tools.svg" alt="Tools used" width="100%"></div>
+
+| Area | Tools |
+|---|---|
+| Code and tracking | Git, GitHub, Jira (epic CP-1) |
+| Build | Java 17, Maven 3.9, Spring Boot 3.2.8 (the Sonar scanner runs on JDK 21) |
+| CI | GitHub Actions: matrix, `dorny/paths-filter`, secrets and variables, self-hosted runner |
+| Code quality | SonarCloud, one project per service |
+| Images | Docker (multi-stage builds), Docker Hub |
+| Server | AWS EC2 t3.micro, Ubuntu 24.04 LTS |
+| My machine | Ubuntu on WSL2, VS Code (Remote-WSL) |
+| Other | YAML, `jq`, Python (YAML check) |
+
+**The code:** `healthcare-microservices/` has 5 Spring Boot services: `appointment-service`, `doctor-service`, `patient-service`, `report-service`, `user-service`. Each has its own `pom.xml`, tests and multi-stage `Dockerfile`.
+
+**GitHub topics:** `github-actions` · `ci-cd` · `java` · `spring-boot` · `maven` · `docker` · `sonarcloud` · `aws-ec2` · `self-hosted-runner` · `jira` · `microservices`
+
+---
 
 ## Architecture
 
-### Dev environment (30 resources)
-```
-User -> ALB (port 80, public subnets) -> Target group -> App servers (port 8080, private subnets)
-App servers -> NAT gateway -> Internet gateway -> Internet
-```
-| Module | Resources | What it creates |
+<div align="center"><img src="assets/diagrams/architecture.svg" alt="Architecture" width="100%"></div>
+
+**How to read it:** the developer pushes code to the GitHub repo. GitHub Actions is the hospital. It sends each change through reception, scan room, lab and pharmacy. SonarCloud and Docker Hub are outside services. The EC2 server is the night shift: it runs one job when I start it by hand. Jira keeps the record of the work. Secrets stay hidden inside GitHub.
+
+### The workflows in `.github/workflows/`
+
+| File | Starts when | What it does |
 |---|---|---|
-| network | 18 | VPC, 3 public and 3 private subnets, internet gateway, Elastic IP, NAT gateway, 2 route tables, 6 associations |
-| security | 6 | IAM role, policy, policy attachment, instance profile, 2 security groups |
-| alb | 3 | Application Load Balancer, target group, HTTP listener |
-| compute | 3 | Launch template, Auto Scaling Group (min 1, desired 2, max 4), CPU target tracking at 60% |
+| `healthcare-path-ci.yml` | A push or pull request changes a service folder (or manual) | Builds, tests, scans and pushes **only the changed services** |
+| `healthcare-ci.yml` | **Manual only** | Full pipeline for all 5 services |
+| `healthcare-selfhosted-ci.yml` | **Manual only** | Tests and builds `doctor-service` on my **EC2 runner** |
+| `java-services-ci.yml`, `java-services-path-ci.yml` | Disabled | The trainer's original files, kept for reference |
 
-### Standalone (7 resources)
-```
-Browser -> Internet -> Internet gateway -> EC2 web server (port 80, public subnet)
-```
-VPC, public subnet, internet gateway, route table, route table association, security group and one EC2 server.
+---
 
-## Project structure
-```
-modules/
-  backend-bootstrap/   state bucket and lock table (run once)
-  network/
-  security/
-  alb/
-  compute/
-envs/
-  dev/                 root module that calls the 4 modules
-  import-demo/         terraform import practice
-standalone/            single-folder setup without modules
-docs/                  step-by-step notes
-```
+## Project flow
 
-| Configuration | State location |
+<div align="center"><img src="assets/diagrams/workflow.svg" alt="Project flow" width="100%"></div>
+
+1. I push code (or open a pull request) on GitHub.
+2. **Reception** (`detect-changes`) finds which service folders changed.
+3. **Scan room** (`unit-test`) runs `mvn test` for each changed service, all at the same time.
+4. **Lab** (`sonar`) scans the code with SonarCloud. It starts only after the tests pass.
+5. **Pharmacy** (`docker-push`) builds one image per service and pushes it to Docker Hub with two tags: the commit SHA and `latest`. It does not run on pull requests.
+6. **Night shift:** on demand, the EC2 runner tests and builds `doctor-service`.
+
+---
+
+## CI theory in simple words
+
+| Word | Simple meaning | Where it is in this project |
+|---|---|---|
+| **Continuous Integration** | Merge small changes often. Build and test each one by machine. A broken change shows up in minutes. | The whole pipeline |
+| **Automation** | If a person does a task twice, let a workflow do it. | `.github/workflows/` |
+| **Quality gate** | Code must pass a check before it moves on. | Unit tests, then SonarCloud |
+| **Secrets** | Passwords and tokens live in the platform, never in code or logs. | GitHub secrets, read-only token |
+| **Traceability** | From an image you can find the code and the ticket. | Image tag = commit SHA. Branch name has CP-1. |
+| **Speed and cost** | Do only the work that is needed. | Path filter, Maven cache, parallel matrix, timeouts, stop the idle server |
+| **Troubleshooting** | Read the log. Find the real cause. Fix it safely. | [All problems and fixes](#all-problems-and-fixes) |
+
+**CI is not CD.** CI builds and tests every change. CD delivers what CI made. This project is CI plus the image push. Deploying to Kubernetes is a next step.
+
+---
+
+## Jira: how I managed the work
+
+<div align="center"><img src="assets/diagrams/jira-board.svg" alt="Jira board" width="100%"></div>
+
+I made a Jira project **CP** and one epic: **CP-1 "CI Pipeline – HealthCare-APP"**. Each stage of this guide has its own ticket under the epic.
+
+<div align="center"><img src="assets/diagrams/jira-flow.svg" alt="Jira and Git flow" width="100%"></div>
+
+**Rules I followed**
+
+- The ticket key is in the branch name: `CP-1-ci-pipeline-health-care-app`
+- The ticket key is first in the commit message: `CP-1 Link Jira epic in README`
+- Pull request title also starts with `CP-1`. PR #3 was merged.
+- Run `git status` before every commit. Short messages. One idea per commit.
+
+*The board picture is a diagram of my workflow, not a screenshot of the live board.*
+
+---
+
+## Step-by-step guide
+
+| # | Step |
 |---|---|
-| modules/backend-bootstrap | Local file (keep it safe, never commit it) |
-| envs/dev | S3 key `envs/dev/terraform.tfstate` |
-| envs/import-demo | S3 key `envs/import-demo/terraform.tfstate` |
-| standalone | Local first, then moved to S3 key `standalone/terraform.tfstate` |
 
-## Core theory
-| Term | Simple meaning |
+| 1 | [Accounts and repository](#step-1-accounts-and-repository) |
+| 2 | [Local toolchain and manual build](#step-2-local-toolchain-and-manual-build) |
+| 3 | [Secrets and variables](#step-3-secrets-and-variables) |
+| 4 | [First CI workflow: build, test, Sonar](#step-4-first-ci-workflow-build-test-sonar) |
+| 5 | [Docker push to Docker Hub](#step-5-docker-push-to-docker-hub) |
+| 6 | [Path-based CI and the duplicate-run fix](#step-6-path-based-ci-and-the-duplicate-run-fix) |
+| 7 | [Self-hosted runner on AWS EC2](#step-7-self-hosted-runner-on-aws-ec2) |
+| 8 | [README, Jira link and wrap-up](#step-8-readme-jira-link-and-wrap-up) |
+
+---
+
+### Step 1: Accounts and repository
+
+<div align="center"><img src="assets/diagrams/step-1.svg" alt="Step 1" width="100%"></div>
+
+**Jira:** epic CP-1
+
+**Goal:** Get every account and the code ready before writing any pipeline.
+
+**What I did**
+
+1. Forked the trainer's repo and renamed my copy to HealthCare-APP (the original name had a spelling mistake).
+2. Created the tools the pipeline talks to: SonarCloud (organization jhansi-112, 5 projects), Docker Hub (user jhansi977, access token), Jira (project CP "CI Pipeline", epic CP-1).
+3. Created one Jira ticket per stage so the work is tracked.
+
+**Why:** A CI pipeline needs three outside services: a code scanner, an image registry and a tracker. Setting them up first means the pipeline can be built in one go.
+
+*No screenshots for this step.*
+
+**Errors and fixes**
+
+| Problem | Fix |
 |---|---|
-| Resource | Something Terraform creates and manages |
-| Data source | Reads or builds information. It does not create AWS infrastructure |
-| Module | Reusable group of Terraform files |
-| Root module | The folder where I run Terraform |
-| Variable / output | A value going in / a value shown or shared |
-| State | Terraform's record of managed resources |
-| Backend | Where the state is stored |
-| State lock | Stops two runs using the same state at the same time |
-| Drift | Real resources differ from Terraform because of an outside change |
-| Import | Records an existing resource in state |
+| Typo in the repo name (`Heath`) | Renamed the repo to `HealthCare-APP` in GitHub settings. |
 
-| Command | What it does |
-|---|---|
-| `terraform init` | Prepares the folder: backend, providers and modules |
-| `terraform validate` | Checks that the configuration is valid |
-| `terraform plan` | Shows proposed changes |
-| `terraform apply` | Makes the approved changes |
-| `terraform state list` | Lists what the state tracks |
-| `terraform plan -destroy` | Previews a destroy |
-| `terraform destroy` | Removes resources managed in this state |
-| `terraform import` | Adds an existing resource to state |
-| `terraform init -migrate-state` | Moves state to a new backend |
+---
 
-Terraform commands use the current folder and its state. AWS CLI list commands query the account and region, whatever the folder is.
+### Step 2: Local toolchain and manual build
 
-## Before you run
-- Terraform 1.10 or newer (needed for `use_lockfile`), AWS CLI, Git.
-- AWS credentials set with `aws configure`. Check with `aws sts get-caller-identity`.
-- These resources can cost money. The NAT gateway, load balancer, servers, disks and public IPv4 addresses are examples.
-- S3 bucket names are global. Use your own bucket name, and change it in every `backend` block (`envs/dev`, `envs/import-demo`, `standalone/main.tf`).
+<div align="center"><img src="assets/diagrams/step-2.svg" alt="Step 2" width="100%"></div>
 
-### 1. Bootstrap (once)
+**Jira:** epic CP-1
+
+**Goal:** Prove that one service builds, tests and runs on my own machine before automating it.
+
+**What I did**
+
+1. Installed Git, curl, unzip, OpenJDK 17, Maven and Docker on Ubuntu (WSL2).
+2. Set my Git name, email and a credential helper. Cloned the repo into ~/projects.
+3. Opened the project in VS Code (Remote-WSL) and added the YAML, GitHub Actions and Docker extensions.
+4. Built doctor-service with Maven: BUILD SUCCESS in 14.804 s. Ran the jar: Spring Boot started Tomcat on port 8080.
+5. Built the Docker image doctor-service:test (416 MB on disk).
+6. Added a .gitignore so the target/ build folder is not committed.
+
+**Commands**
+
+*Install tools*
+
 ```bash
-cd modules/backend-bootstrap
-terraform init
-terraform plan -var="state_bucket_name=<your-unique-bucket-name>"
-terraform apply -var="state_bucket_name=<your-unique-bucket-name>"
+sudo apt update
+sudo apt install -y git curl unzip
+sudo apt install -y openjdk-17-jdk maven
 ```
 
-### 2. Dev environment
-Create a secret in AWS Secrets Manager. Put only its ARN in `envs/dev/terraform.tfvars` (ignored by Git):
-```hcl
-app_secret_arn = "<your-secret-arn>"
-```
-```bash
-cd envs/dev
-terraform init
-terraform validate
-terraform plan
-terraform apply
-curl -i "http://$(terraform output -raw alb_dns_name)/health"
-terraform plan -destroy
-terraform destroy
-```
+*Check versions*
 
-### 3. Standalone
-It needs the state bucket. To use local state only, remove the `backend "s3"` block before the first `init`.
 ```bash
-cd standalone
-terraform init
-terraform validate
-terraform plan
-terraform apply
-curl -i --max-time 10 "$(terraform output -raw web_url)"
-terraform destroy
-```
-Wait 2 to 3 minutes after apply before testing the page.
-
-## Steps 1 to 14
-
-### Step 1: Tools and AWS access
-**Theory:** Terraform needs an AWS identity. I used the IAM user `terraform-jb-user`, not the root user. It has `AdministratorAccess` because this is a learning account. In a company, use least privilege and temporary credentials.
-```bash
-terraform version
-aws --version
 git --version
-aws configure
-aws sts get-caller-identity
+java -version
+mvn -v
+docker --version
 ```
-I rotated the access key and set a $5 monthly AWS Budget. A budget alert does not stop resources or spending. [Notes](docs/step-01-environment-setup-and-aws-access.md)
 
-### Step 2: My own repository
-**Theory:** Git saves versions of the code. `.gitignore` keeps untracked state files, `.tfvars` files and `.terraform/` out of Git.
+*Start Docker and test*
 
-I copied the 5 modules, the dev environment and `.gitignore` into my project, committed and pushed to GitHub.
 ```bash
+sudo service docker start
+docker run hello-world
+```
+
+*Git settings*
+
+```bash
+git config --global user.name "<your name>"
+git config --global user.email "<your email>"
+git config --global credential.helper 'cache --timeout=28800'
+git config --global --list
+```
+
+*Open the project*
+
+```bash
+cd ~/projects/HealthCare-APP
 git status
 git remote -v
-git ls-files | grep -E '\.terraform/|tfstate|tfvars'
+code .
 ```
-No output from the last command means nothing matched. [Notes](docs/step-02-source-code-and-git-repository.md)
 
-### Step 3: Remote state backend
-**Theory:** the S3 bucket must exist before another configuration can use it, so a bootstrap folder creates it first.
+*Build and run one service*
 
-5 resources: S3 bucket, versioning, default encryption, public access block and a DynamoDB table. Dev locks with the S3 lock file, not the DynamoDB table.
 ```bash
-cd modules/backend-bootstrap
-terraform init
-terraform validate
-terraform state list
-terraform plan -var="state_bucket_name=jb-tfstate-aps1-d14j2"
+cd ~/projects/HealthCare-APP/healthcare-microservices/doctor-service
+mvn -B clean install
+ls target/*.jar
+java -jar target/doctor-service-0.0.1-SNAPSHOT.jar
 ```
-Replay result: 5 resources, No changes. [Notes](docs/step-03-remote-state-backend.md)
 
-### Step 4: Network module
-**Theory:** a public subnet has a route to an internet gateway. A private subnet does not. A NAT gateway gives private subnets outbound access. `count` makes several resources from one block.
+*Build the Docker image*
 
-I changed the Availability Zones to ap-south-1a, 1b and 1c. VPC CIDR is 10.0.0.0/16. One NAT gateway is used to reduce cost. [Notes](docs/step-04-network-module-region.md)
-
-### Step 5: Dev network deployment
-**Theory:** `envs/dev` is the root module. It calls child modules and passes values to them.
 ```bash
-cd envs/dev
-terraform init
-terraform validate
-terraform plan
-terraform apply
-terraform state list
-terraform plan
-terraform destroy
+docker build -t doctor-service:test .
+docker images | grep doctor-service
 ```
-Result: 18 added, then No changes, state object present in S3, 18 destroyed. In the replay I loaded older file versions from Git history to turn modules on one at a time. [Notes](docs/step-05-dev-network-deployment.md)
 
-### Step 6: Security module
-**Theory:** an IAM role gives a server temporary credentials, so no access keys are stored on it. A security group is a stateful firewall.
+**Why:** If a service does not build by hand, a pipeline cannot fix it. Doing it once manually shows what the pipeline must repeat: build, test, package, image.
 
-- The role can use Session Manager messaging (all resources), write logs under `/jb-app-dev/`, and read one secret.
-- The ALB group allows 80 and 443 from the internet.
-- The app group allows 8080 only from the ALB group.
+**Screenshots** (11, commands are highlighted)
 
-Result: 24 added (18 network + 6 security). State: 26 entries (24 resources + 2 data sources). [Notes](docs/step-06-security-module.md)
+<div align="center"><img src="assets/screenshots/s02-git-push-blocked-then-fixed.webp" alt="Git push blocked, then fixed" width="92%"><br><sub>Git push blocked, then fixed. The first push failed: GitHub does not accept an account password. I cleared the cached login with git credential-cache exit and pushed again. It worked.</sub></div>
 
-### Step 7: Load balancer module
-**Theory:** a listener receives requests on a port. A target group holds the servers that receive them. A health check decides if a target can receive traffic (`/health`, code 200).
-```bash
-curl -i "http://$(terraform output -raw alb_dns_name)"
-```
-Result: 3 added. State: 29 entries. The page returned **503**, which was expected because no app servers existed yet. [Notes](docs/step-07-alb-module.md)
+<div align="center"><img src="assets/screenshots/s02-push-works-tool-versions.webp" alt="Push works + tool versions" width="92%"><br><sub>Push works + tool versions. Push finished (master -> master). Then I checked Ubuntu, Git, Java and Maven versions.</sub></div>
 
-### Step 8: Compute module
-**Theory:** a launch template says how to create a server. An Auto Scaling Group decides how many run and where.
+<div align="center"><img src="assets/screenshots/s02-start-docker-and-test-it.webp" alt="Start Docker and test it" width="92%"><br><sub>Start Docker and test it. sudo failed a few times (wrong password typed), then service docker start and docker run hello-world printed 'Hello from Docker!'.</sub></div>
 
-- Amazon Linux 2023, t3.micro, private subnets, no public IP.
-- A start-up script runs a small Python web server on port 8080.
-- Changes to the reference code: public AMI instead of a custom image I did not have, a new web server script, and an `app_port` variable.
-- Health check grace period raised from 60 to 120 seconds.
+<div align="center"><img src="assets/screenshots/s02-git-settings-and-open-vs-code.webp" alt="Git settings and open VS Code" width="92%"><br><sub>Git settings and open VS Code. git config --global --list shows my name, email and credential helper. Then I went to the project folder, checked git status and ran code . to open VS Code.</sub></div>
 
-Result: 3 added, 2 servers running. State: 33 entries (30 resources + 3 data sources). [Notes](docs/step-08-compute-module.md)
+<div align="center"><img src="assets/screenshots/s02-vs-code-opened-in-wsl.webp" alt="VS Code opened in WSL" width="92%"><br><sub>VS Code opened in WSL. VS Code Remote-WSL opened the HealthCare-APP folder. In its terminal I started the Maven build for doctor-service.</sub></div>
 
-### Step 9: App verification and self-healing
-**Theory:** EC2 status checks test the instance and the system under it. Target health checks test the app response.
-```bash
-curl -i "http://$(terraform output -raw alb_dns_name)/health"
-for i in 1 2 3 4 5 6; do curl -s "http://$(terraform output -raw alb_dns_name)"; done
-```
-Result: 200 OK, replies from 2 servers. I terminated one server, and the Auto Scaling Group launched a replacement. [Notes](docs/step-09-app-verification.md)
+<div align="center"><img src="assets/screenshots/s02-maven-build-build-success.webp" alt="Maven build: BUILD SUCCESS" width="92%"><br><sub>Maven build: BUILD SUCCESS. mvn -B clean install built doctor-service in 14.804 s. BUILD SUCCESS.</sub></div>
 
-### Step 10: State and locking
-**Theory:** a lock stops two runs from using the same state together. With `use_lockfile = true`, S3 holds a `.tflock` file while the lock is held.
+<div align="center"><img src="assets/screenshots/s02-unit-tests-running.webp" alt="Unit tests running" width="92%"><br><sub>Unit tests running. Maven ran the Spring Boot test during the build.</sub></div>
 
-- Terminal 1: run `terraform apply -var="app_port=8081"` and wait at the approval question.
-- Terminal 2: run `terraform plan`. It fails with `Error acquiring the state lock`.
-- Terminal 1: type **no**.
+<div align="center"><img src="assets/screenshots/s02-run-the-jar.webp" alt="Run the jar" width="92%"><br><sub>Run the jar. I ran the jar. Spring Boot started Tomcat on port 8080.</sub></div>
 
-The VPC ID and CIDR matched between state and AWS. I also hit a partial apply (see Troubleshooting). [Notes](docs/step-10-state-and-lock.md)
+<div align="center"><img src="assets/screenshots/s02-check-the-jar-file.webp" alt="Check the jar file" width="92%"><br><sub>Check the jar file. ls target/*.jar shows doctor-service-0.0.1-SNAPSHOT.jar.</sub></div>
 
-### Step 11: Drift
-**Theory:** drift means real resources no longer match Terraform because of a change made outside it.
+<div align="center"><img src="assets/screenshots/s02-docker-build-starts.webp" alt="Docker build starts" width="92%"><br><sub>Docker build starts. docker build -t doctor-service:test . started (multi-stage build, 15 steps).</sub></div>
 
-I deleted the ALB HTTP:80 listener in the AWS console. The app could not be reached. `terraform plan` showed the listener would be created, and `terraform apply` restored it. A server count change that existed before the demo was also in the plan. Afterwards: No changes and 200 OK. [Notes](docs/drift-demo.md)
+<div align="center"><img src="assets/screenshots/s02-docker-image-ready.webp" alt="Docker image ready" width="92%"><br><sub>Docker image ready. The image doctor-service:test is listed. Size 416 MB (content 113 MB).</sub></div>
 
-### Step 12: Import
-**Theory:** import records an existing resource in state without creating it again. The command does not write the code.
-```bash
-aws s3api create-bucket --bucket jb-import-demo-aps1-d14j2 --region ap-south-1 \
-  --create-bucket-configuration LocationConstraint=ap-south-1
-cd envs/import-demo
-terraform init
-terraform plan
-terraform import aws_s3_bucket.imported jb-import-demo-aps1-d14j2
-terraform plan
-terraform apply
-terraform destroy
-```
-Run these commands from the project folder, with your own bucket name in the command and the code. In my practice, the first plan used a temporary resource block with only the bucket name (1 to add). After import it showed No changes. I then restored the committed code, added 2 tags with apply, verified them and destroyed the demo bucket. With the committed code, a plan right after import may show the tag change. [Notes](docs/step-12-terraform-import.md)
+**Errors and fixes**
 
-### Step 13: Destroy and cleanup
-**Theory:** destroy manages only what is in that state. Preview it, then verify in AWS.
-```bash
-cd envs/dev
-terraform state list | wc -l
-terraform plan -destroy
-terraform destroy
-terraform state list
-```
-Result: 30 destroyed, state empty. No load balancer, target group, Auto Scaling Group, active NAT gateway or Elastic IP was listed. Two volumes remained in the account. I did not check what they belong to and did not delete them. [Notes](docs/step-13-destroy-and-cleanup.md)
-
-### Step 14: Standalone and state migration
-**Theory:** `standalone` keeps the code in one folder without modules. State migration moves Terraform's state records to a new backend. It does not create a new server.
-
-Changes I made before apply:
-| Change | Reason |
+| Problem | Fix |
 |---|---|
-| Removed the SSH rule and `ssh_cidr` | SSH was open to any IPv4 address by default and was not needed |
-| Amazon Linux 2 image filter changed to Amazon Linux 2023 | Amazon Linux 2 is past its end of support date |
-| Name prefix `jb-standalone` | My own naming |
-| Local backend changed to S3 (after apply) | State migration practice |
+| `NO_PUBKEY` when installing Docker | Several commands were pasted together and the key file was not saved. Download the key again, check the file, add the source again. |
+| `git push`: Password authentication is not supported | GitHub needs a personal access token, not the account password. Run `git credential-cache exit`, then push with the token. |
+| Build folders (`target/`) showed up in Git | Added a `.gitignore` file. |
+
+---
+
+### Step 3: Secrets and variables
+
+<div align="center"><img src="assets/diagrams/step-3.svg" alt="Step 3" width="100%"></div>
+
+**Jira:** epic CP-1
+
+**Goal:** Give the pipeline its credentials safely, never inside the code.
+
+**What I did**
+
+1. Tested the Docker Hub login on my machine, then logged out (docker login -u, docker logout).
+2. Tested the SonarCloud token with read -s so the token is not shown on screen. The check returned {"valid":true} and showed my organization key.
+3. Removed the test token from the shell with unset.
+4. Saved three repository secrets in GitHub: DOCKER_USERNAME, DOCKER_PASSWORD (a Docker Hub access token) and SONAR_TOKEN.
+5. Saved one repository variable: SONAR_ORGANIZATION = jhansi-112.
+
+**Commands**
+
+*Test the Docker Hub login*
 
 ```bash
-cd standalone
-terraform init
-terraform validate
-terraform plan
-terraform apply
-curl -i --max-time 10 "$(terraform output -raw web_url)"
-terraform state list
-# change backend "local" to backend "s3" in main.tf
-terraform init -migrate-state
-terraform plan
-terraform plan -destroy
-terraform destroy
+docker login -u <docker-hub-user>
+docker logout
 ```
-Result: 7 added, 200 OK, 8 state entries (7 resources + 1 data source), state copied to S3, No changes after migration, 7 destroyed. [Notes](docs/step-14-standalone.md)
 
-| Point | standalone | envs/dev |
-|---|---|---|
-| Code | One folder | Modules and a root module |
-| State | Local, then S3 | S3 |
-| Servers | 1 EC2 | Auto Scaling Group |
-| Server subnet | Public | Private |
-| Load balancer and NAT | No | Yes |
+*Test the Sonar token without showing it*
 
-## Troubleshooting
-
-| Problem | Cause | Fix |
-|---|---|---|
-| State bucket name rejected | Capital letters in the name | Use lowercase |
-| `Module not installed` after enabling a module (first run) | Module not yet installed in the folder | Run `terraform init` again |
-| Plan blocked by required `app_secret_arn` while security was off | Required variable had no value | Temporary value, then the real ARN before applying security |
-| New servers judged unhealthy and replaced (first run) | 60 second grace period was too short | Raised to 120 seconds |
-| ALB returned 503 | No app servers registered yet (expected at Step 7) | Deploy compute |
-| Git push asked for a password after a VS Code update (first run) | Not recorded | Restarted VS Code, then used a GitHub token |
-
-### Apply timed out waiting for 2 healthy servers (Step 9)
-- **Error:** `want exactly 2 healthy instance(s) in Auto Scaling Group, have 1`
-- **Check:** ASG capacity, then scaling activity history (times are in UTC; India is UTC + 5:30).
 ```bash
-aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names jb-app-dev-asg --region ap-south-1
-aws autoscaling describe-scaling-activities --auto-scaling-group-name jb-app-dev-asg --region ap-south-1 --max-items 6
+read -s -p "Paste Sonar token: " SONAR_TOKEN_TEST; echo
+curl -s -u "$SONAR_TOKEN_TEST:" https://sonarcloud.io/api/authentication/validate; echo
+curl -s -u "$SONAR_TOKEN_TEST:" "https://sonarcloud.io/api/organizations/search?organizations=jhansi-112"; echo
+unset SONAR_TOKEN_TEST
 ```
-- **Found:** a low CPU alarm had reduced the desired count from 2 to 1. Why the apply did not get back to 2 was **not confirmed**.
-- **Workaround:** set minimum and desired to 2 with the AWS CLI for testing. This was a manual change outside Terraform.
 
-### Partial apply after the lock test (Step 10)
-- **Mistake:** I typed `yes` to a test apply with `app_port=8081`.
-- **Symptom:** a normal plan showed 3 changes. The app security group allowed 8081, but the target group still used 8080.
-- **Likely cause of the partial change (not confirmed):** the target group could not be replaced while the listener used it.
-- **Fix:** I compared AWS with the code, read the plan, then applied the normal code (3 changed).
-- **Checks:** No changes, security group on 8080, target health and `/health` 200 OK.
-- **Lesson:** Terraform does not automatically undo completed changes. Read the plan before typing `yes`. Use a harmless change for lock tests.
+**Why:** A secret in the code can be copied by anyone who reads the repo. GitHub secrets are hidden in logs and only the workflow can read them. Variables hold values that are not secret.
 
-### Elastic IP count went from 4 to 0 (Step 13)
-I expected 1 Elastic IP. AWS documentation says an Application Load Balancer uses [service-managed Elastic IPs](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html), one per enabled Availability Zone. Most likely 3 were for the load balancer and 1 for the NAT gateway. I did not check the owner of each address.
+**Screenshots** (4, commands are highlighted)
 
-### Local state file after migration (Step 14)
-After `init -migrate-state`, my old local `terraform.tfstate` stayed with the same size. The folder was configured to use S3, and plan showed No changes. Git ignores the old file. Do not assume migration removes the local copy.
+<div align="center"><img src="assets/screenshots/s03-docker-login-and-sonar-token-check.webp" alt="Docker login and Sonar token check" width="92%"><br><sub>Docker login and Sonar token check. docker login -u worked (Login Succeeded), then docker logout. The Sonar token was typed with read -s so it is hidden.</sub></div>
 
-## Security
-- No access keys or passwords are stored in the code.
-- The code takes only the secret ARN. `terraform.tfvars` is not committed.
-- State files and `.terraform/` are ignored by Git. State can contain sensitive data.
-- The state bucket has versioning, default encryption and public access blocked.
-- App servers in dev have no public IP. Port 8080 is open only to the ALB security group.
-- Standalone has no SSH rule. Its port 80 is open to the internet for the practice page.
-- Both setups use HTTP only. HTTPS is not set up. The dev ALB security group also allows 443, but there is no 443 listener.
-- `.terraform.lock.hcl` is committed to record provider versions.
+<div align="center"><img src="assets/screenshots/s03-token-is-valid.webp" alt="Token is valid" width="92%"><br><sub>Token is valid. The Sonar check returned {"valid":true} and the organisation key jhansi-112. Then unset removed the test token from the shell.</sub></div>
 
-## Limits and next improvements
-These are ideas. I have **not** built or tested them here.
-- HTTPS with a certificate
-- NAT gateway design that handles an Availability Zone failure
-- Golden AMI with Packer
-- A prod environment
-- CI/CD with OIDC, without stored keys
-- Least-privilege permissions for the Terraform identity
-- A decision on how Terraform should treat Auto Scaling's desired count
+<div align="center"><img src="assets/screenshots/s03-repository-secrets.webp" alt="Repository secrets" width="92%"><br><sub>Repository secrets. Three repository secrets exist: DOCKER_PASSWORD, DOCKER_USERNAME, SONAR_TOKEN. Only names are shown, values stay hidden.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s03-repository-variable.webp" alt="Repository variable" width="92%"><br><sub>Repository variable. One repository variable: SONAR_ORGANIZATION = jhansi-112.</sub></div>
+
+**Errors and fixes**
+
+| Problem | Fix |
+|---|---|
+| Sonar failed later with `invalid header value` | The pasted `SONAR_TOKEN` had a hidden line break. See step 4. |
+
+---
+
+### Step 4: First CI workflow: build, test, Sonar
+
+<div align="center"><img src="assets/diagrams/step-4.svg" alt="Step 4" width="100%"></div>
+
+**Jira:** epic CP-1
+
+**Goal:** Build the pipeline: unit tests for 5 services in parallel, then a SonarCloud scan.
+
+**What I did**
+
+1. Created .github/workflows/healthcare-ci.yml with three ideas: a matrix of 5 services, fail-fast: false and timeouts on every job and step.
+2. unit-test job: checkout, Java 17 with Maven cache, mvn -B -ntp test.
+3. sonar job (needs unit-test): JDK 21, runs the Sonar scanner with project key jhansi-112_<service>. It skips itself if the token is empty.
+4. Committed and pushed (commit cce6464). Run #9 started. Unit tests passed but Sonar jobs failed.
+5. Read the log: "Failed to query JRE metadata: invalid header value". The SONAR_TOKEN secret had a hidden line break.
+6. Saved the secret again as one clean line and re-ran all jobs. Run #9 finished with Success in 55 s.
+7. SonarCloud then showed the first analysis of all 5 projects. Quality Gate said "Not computed" on the first analysis.
+
+**Commands**
+
+*Create and check the file*
+
+```bash
+cd ~/projects/HealthCare-APP
+git pull
+ls .github/workflows
+touch .github/workflows/healthcare-ci.yml
+code .github/workflows/healthcare-ci.yml
+grep -nE '^(jobs:|  unit-test:|  sonar:|  docker-build:)' .github/workflows/healthcare-ci.yml
+```
+
+*Commit and push*
+
+```bash
+git add .github/workflows/healthcare-ci.yml
+git commit -m "Add HealthCare CI workflow (build, test, sonar, docker build)"
+git push
+```
+
+**Why:** A matrix runs the same job for every service at the same time. fail-fast: false lets every service show its own result. needs makes Sonar wait for green tests, so bad code is not scanned or shipped.
+
+**Screenshots** (12, commands are highlighted)
+
+<div align="center"><img src="assets/screenshots/s04-create-healthcare-ci-yml.webp" alt="Create healthcare-ci.yml" width="92%"><br><sub>Create healthcare-ci.yml. I made the file .github/workflows/healthcare-ci.yml and checked the job names with grep.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s04-commit-and-push-the-workflow.webp" alt="Commit and push the workflow" width="92%"><br><sub>Commit and push the workflow. Commit cce6464 'Add HealthCare CI workflow (build, test, sonar, docker build)' pushed to master.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s04-first-workflow-run-9-starts.webp" alt="First workflow run (#9) starts" width="92%"><br><sub>First workflow run (#9) starts. HealthCare CI run #9 started after my push. Unit tests are running for all 5 services.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s04-sonar-jobs-fail.webp" alt="Sonar jobs fail" width="92%"><br><sub>Sonar jobs fail. Unit tests passed. Some Sonar analysis jobs show a red cross.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s04-run-9-failure.webp" alt="Run #9 = Failure" width="92%"><br><sub>Run #9 = Failure. Final status Failure after 1m 24s. The Sonar matrix failed.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s04-error-in-the-sonar-log.webp" alt="Error in the Sonar log" width="92%"><br><sub>Error in the Sonar log. The log shows the scanner stopped with exit code 1.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s04-the-real-cause-invalid-header-value.webp" alt="The real cause: invalid header value" width="92%"><br><sub>The real cause: invalid header value. Failed to query JRE metadata: invalid header value. The SONAR_TOKEN secret had a hidden line break at the end.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s04-re-run-after-fixing-the-secret.webp" alt="Re-run after fixing the secret" width="92%"><br><sub>Re-run after fixing the secret. I saved the SONAR_TOKEN secret again without the extra line. Re-run all jobs: Success in 55 s.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s04-pipeline-graph-all-green.webp" alt="Pipeline graph: all green" width="92%"><br><sub>Pipeline graph: all green. unit-test (5 jobs) -> sonar (5 jobs) -> docker-build (5 jobs). Everything completed.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s04-actions-page.webp" alt="Actions page" width="92%"><br><sub>Actions page. All workflows list. The trainer's workflows are Disabled so only mine runs.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s04-sonarcloud-first-analysis.webp" alt="SonarCloud: first analysis" width="92%"><br><sub>SonarCloud: first analysis. SonarCloud received the first analysis of all 5 projects. Quality Gate shows Not computed on the first run.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s04-sonarcloud-user-service.webp" alt="SonarCloud: user-service" width="92%"><br><sub>SonarCloud: user-service. user-service shows Security rating D with 1 issue. Quality Gate is not computed yet.</sub></div>
+
+**Errors and fixes**
+
+| Problem | Fix |
+|---|---|
+| Sonar failed: `invalid header value` | Save `SONAR_TOKEN` again as one clean line, then re-run. |
+| Sonar needs a newer Java | The scanner needs JDK 21 and the app builds on 17. Only the Sonar job uses JDK 21. |
+| Quality Gate says "Not computed" | Normal for the first scan. It shows Passed after the next run. |
+
+---
+
+### Step 5: Docker push to Docker Hub
+
+<div align="center"><img src="assets/diagrams/step-5.svg" alt="Step 5" width="100%"></div>
+
+**Jira:** epic CP-1
+
+**Goal:** After tests and Sonar pass, build one Docker image per service and push it to Docker Hub.
+
+**What I did**
+
+1. Replaced the old docker-build job with a docker-push job (needs: unit-test and sonar).
+2. It logs in to Docker Hub with the secrets, builds the image from each service folder and pushes two tags: the commit SHA and latest.
+3. The job does not push on pull requests.
+4. Checked the YAML with Python (YAML OK), committed and pushed (40d32ab). Run #10 finished with Success in 2m 37s.
+5. Docker Hub now had 5 repositories. Each had the tags latest and the commit tag 40d32abf...
+6. SonarCloud: all 5 projects Passed. user-service shows Security rating D with 1 issue: Sonar flags http.csrf().disable() in SecurityConfig.java for review. I left the code as it is and noted it.
+
+**Commands**
+
+*Replace docker-build with docker-push*
+
+```bash
+cd ~/projects/HealthCare-APP
+git pull
+grep -n '^  docker-build:' .github/workflows/healthcare-ci.yml
+sed -i '/^  docker-build:/,$d' .github/workflows/healthcare-ci.yml
+cat >> .github/workflows/healthcare-ci.yml <<'EOF'
+  docker-push:
+    ...(the job shown in the workflow file below)...
+EOF
+```
+
+*Check YAML, commit, push*
+
+```bash
+python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1])); print('YAML OK')" .github/workflows/healthcare-ci.yml
+git status --short
+git add .github/workflows/healthcare-ci.yml
+git commit -m "Push service images to Docker Hub"
+git push
+```
+
+**Why:** Tagging with the commit SHA means every image can be traced to the exact code. latest points to the newest build. Pushing only after tests and the scan means broken code never reaches the registry.
+
+**Screenshots** (14, commands are highlighted)
+
+<div align="center"><img src="assets/screenshots/s05-add-docker-push-job.webp" alt="Add docker-push job" width="92%"><br><sub>Add docker-push job. I used grep, sed and cat >> to put the docker-push job in healthcare-ci.yml.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-check-yaml-commit.webp" alt="Check YAML, commit" width="92%"><br><sub>Check YAML, commit. grep lists the jobs (unit-test, sonar, docker-push). Python checks the YAML: YAML OK. Then git commit.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-push-40d32ab.webp" alt="Push 40d32ab" width="92%"><br><sub>Push 40d32ab. Pushed to master (cce6464..40d32ab).</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-run-10-push-service-images-to-docker-hub.webp" alt="Run #10: Push service images to Docker Hub" width="92%"><br><sub>Run #10: Push service images to Docker Hub. After I added the docker-push job and pushed, run #10 started.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-run-10-in-progress.webp" alt="Run #10 in progress" width="92%"><br><sub>Run #10 in progress. unit-test done, sonar running, docker-push waiting for sonar (needs).</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-run-10-success-2m-37s.webp" alt="Run #10 = Success (2m 37s)" width="92%"><br><sub>Run #10 = Success (2m 37s). All three stages finished. Commit 40d32ab. 5 artifacts.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-two-runs-both-green.webp" alt="Two runs, both green" width="92%"><br><sub>Two runs, both green. Run #10 (2m 37s) and run #9 (55 s). Trainer workflows are Disabled.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-docker-hub-5-new-repositories.webp" alt="Docker Hub: 5 new repositories" width="92%"><br><sub>Docker Hub: 5 new repositories. Docker Hub shows healthcare-patient, report, doctor, user and appointment services, pushed 2 minutes ago.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-docker-hub-doctor-service.webp" alt="Docker Hub: doctor-service" width="92%"><br><sub>Docker Hub: doctor-service. Repository healthcare-doctor-service, size 107.7 MB, tag latest pushed 3 minutes ago.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-docker-hub-two-tags.webp" alt="Docker Hub: two tags" width="92%"><br><sub>Docker Hub: two tags. Two tags: latest and the commit-ID tag 40d32abf...</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-sonarcloud-passed-1.webp" alt="SonarCloud: Passed (1)" width="92%"><br><sub>SonarCloud: Passed (1). patient-service and report-service: Quality Gate Passed.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-sonarcloud-passed-2.webp" alt="SonarCloud: Passed (2)" width="92%"><br><sub>SonarCloud: Passed (2). appointment-service and doctor-service: Passed.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-sonarcloud-all-5-passed.webp" alt="SonarCloud: all 5 Passed" width="92%"><br><sub>SonarCloud: all 5 Passed. All 5 projects Passed. user-service still shows Security D with 1 issue.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s05-the-1-sonar-issue.webp" alt="The 1 Sonar issue" width="92%"><br><sub>The 1 Sonar issue. Sonar flags http.csrf().disable() in SecurityConfig.java for review. It is marked for review, not fixed. The Quality Gate still passes.</sub></div>
+
+**Errors and fixes**
+
+| Problem | Fix |
+|---|---|
+| Images were pushed on pull requests | Added `if: github.event_name != 'pull_request'` to the docker-push job. |
+
+---
+
+### Step 6: Path-based CI and the duplicate-run fix
+
+<div align="center"><img src="assets/diagrams/step-6.svg" alt="Step 6" width="100%"></div>
+
+**Jira:** epic CP-1
+
+**Goal:** Build only the service whose folder changed, and stop duplicate runs.
+
+**What I did**
+
+1. Wrote healthcare-path-ci.yml. A detect-changes job (dorny/paths-filter) finds which service folders changed. Its list feeds the matrix of the other jobs.
+2. First problem: the trainer's version skipped every job because it read steps.filter.outputs.count, which does not exist. I count the list with jq length instead.
+3. Run #4 (commit eeb880c) built all 5 services, because the workflow file lists itself as a trigger path. Success in 2m 23s.
+4. Test: I changed only doctor-service (commit b1dc86d). Run #5 built, tested, scanned and pushed doctor-service only. Success in 2m 48s.
+5. Second problem: two workflows ran for the same commit (HealthCare CI #12 and Path CI #5). Fix: disabled the trainer's two workflows and made healthcare-ci.yml manual only (commit 180837b).
+6. Test again (commit 4a057b7): run #6 ran only the Path CI. Success in 2m 33s. Docker Hub got the new tag 4a057b76...
+
+**Commands**
+
+*Create the path workflow*
+
+```bash
+cd ~/projects/HealthCare-APP
+git pull
+ls .github/workflows
+cat > .github/workflows/healthcare-path-ci.yml <<'EOF'
+...(the file shown below)...
+EOF
+```
+
+*Check YAML, commit, push*
+
+```bash
+python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1])); print('YAML OK')" .github/workflows/healthcare-path-ci.yml
+git add .github/workflows/healthcare-path-ci.yml
+git commit -m "Add HealthCare path-based CI workflow"
+git push
+```
+
+*Test the path trigger (change one service only)*
+
+```bash
+echo "# path test" >> healthcare-microservices/doctor-service/README.md
+git add healthcare-microservices/doctor-service/README.md
+git commit -m "Test path trigger on doctor-service"
+git push
+```
+
+*Make the full CI manual-only*
+
+```bash
+git diff --stat
+git add .github/workflows/healthcare-path-ci.yml
+git commit -m "Make full CI manual-only; path CI handles pushes"
+git push
+```
+
+**Why:** In a monorepo, building everything on every change wastes time and money. The detect-changes job turns changed folders into a JSON list, and the matrix builds just those. Two workflows on the same trigger caused duplicate runs and duplicate image pushes, so only one workflow now starts on push.
+
+**Screenshots** (25, commands are highlighted)
+
+<div align="center"><img src="assets/screenshots/s06-write-healthcare-path-ci-yml.webp" alt="Write healthcare-path-ci.yml" width="92%"><br><sub>Write healthcare-path-ci.yml. cat > .github/workflows/healthcare-path-ci.yml with push paths for the 5 service folders.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-check-and-commit-the-path-workflow.webp" alt="Check and commit the path workflow" width="92%"><br><sub>Check and commit the path workflow. grep jobs, YAML OK, commit eeb880c with 198 insertions.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-path-test-commit.webp" alt="Path test commit" width="92%"><br><sub>Path test commit. git add / commit / push: 'Test path trigger on doctor-service' (b1dc86d).</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-push-then-the-python-edit.webp" alt="Push, then the Python edit" width="92%"><br><sub>Push, then the Python edit. Push eeb880c..b1dc86d. Next a small Python script changes the trigger lines in the file.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-path-ci-run-4-queued.webp" alt="Path CI run #4 queued" width="92%"><br><sub>Path CI run #4 queued. Commit eeb880c queued. detect-changes decides which services to build.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-path-ci-run-4-starts.webp" alt="Path CI run #4 starts" width="92%"><br><sub>Path CI run #4 starts. 'HealthCare Path CI' started with detect-changes first, then unit tests per service.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-path-ci-run-4-success-2m-23s.webp" alt="Path CI run #4 = Success (2m 23s)" width="92%"><br><sub>Path CI run #4 = Success (2m 23s). All services were built this time because the path workflow lists its own file as a trigger.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-docker-hub-appointment-service.webp" alt="Docker Hub: appointment-service" width="92%"><br><sub>Docker Hub: appointment-service. Tags: latest. Pushed 2 minutes ago.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-docker-hub-3-tags.webp" alt="Docker Hub: 3 tags" width="92%"><br><sub>Docker Hub: 3 tags. latest, eeb880c... and 40d32abf... (SHA tags).</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-duplicate-runs-problem.webp" alt="Duplicate runs problem" width="92%"><br><sub>Duplicate runs problem. Two runs for the same commit (HealthCare CI #12 and Path CI #5). Both workflows were running on every push.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-path-trigger-only-doctor-service.webp" alt="Path trigger: only doctor-service" width="92%"><br><sub>Path trigger: only doctor-service. I changed only doctor-service. The jobs list shows doctor-service only.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-path-run-5-success-2m-48s.webp" alt="Path run #5 = Success (2m 48s)" width="92%"><br><sub>Path run #5 = Success (2m 48s). Only doctor-service was built, tested, scanned and pushed.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-docker-hub-doctor-service-4-tags.webp" alt="Docker Hub: doctor-service, 4 tags" width="92%"><br><sub>Docker Hub: doctor-service, 4 tags. Repository size 182 MB. 4 tags.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-docker-hub-tag-list.webp" alt="Docker Hub tag list" width="92%"><br><sub>Docker Hub tag list. latest, b1dc86d..., eeb880c..., 40d32abf...</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-actions-list-both-success.webp" alt="Actions list: both success" width="92%"><br><sub>Actions list: both success. 6 workflow runs, the latest two are green.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-python-script-changed.webp" alt="Python script: CHANGED" width="92%"><br><sub>Python script: CHANGED. The script replaces the 'on:' block in healthcare-path-ci.yml. It printed CHANGED.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-make-the-full-ci-manual-only.webp" alt="Make the full CI manual-only" width="92%"><br><sub>Make the full CI manual-only. git diff --stat, then commit 180837b 'Make full CI manual-only; path CI handles pushes'.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-push-180837b.webp" alt="Push 180837b" width="92%"><br><sub>Push 180837b. Pushed 180837b..4a057b7. This ended the duplicate runs.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-run-6-queued.webp" alt="Run #6 queued" width="92%"><br><sub>Run #6 queued. Run #6 'Test path trigger on doctor-service' for commit 4a057b7. Only the Path CI ran this time.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-run-6-in-progress.webp" alt="Run #6 in progress" width="92%"><br><sub>Run #6 in progress. detect-changes done, unit test and sonar for doctor-service.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-run-6-docker-push-running.webp" alt="Run #6: Docker push running" width="92%"><br><sub>Run #6: Docker push running. docker push for doctor-service is the last job.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-run-6-success-2m-33s.webp" alt="Run #6 = Success (2m 33s)" width="92%"><br><sub>Run #6 = Success (2m 33s). The duplicate runs are gone. One workflow, one run.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-docker-hub-5-tags-200-6-mb.webp" alt="Docker Hub: 5 tags, 200.6 MB" width="92%"><br><sub>Docker Hub: 5 tags, 200.6 MB. doctor-service now has 5 tags. Size 200.6 MB.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-docker-hub-tag-with-4a057b76.webp" alt="Docker Hub: tag with 4a057b76" width="92%"><br><sub>Docker Hub: tag with 4a057b76. New tag 4a057b76... on top of latest.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s06-sonarcloud-doctor-service-re-scanned.webp" alt="SonarCloud: doctor-service re-scanned" width="92%"><br><sub>SonarCloud: doctor-service re-scanned. doctor-service was analysed again (15:32 run). Passed.</sub></div>
+
+**Errors and fixes**
+
+| Problem | Fix |
+|---|---|
+| Path workflow skipped every job | `outputs.count` does not exist in paths-filter. Count the `changes` list with `jq length`. |
+| Two workflows ran on every push (duplicate runs and pushes) | Disabled the trainer's two workflows and made the full pipeline manual only (commit `180837b`). |
+
+---
+
+### Step 7: Self-hosted runner on AWS EC2
+
+<div align="center"><img src="assets/diagrams/step-7.svg" alt="Step 7" width="100%"></div>
+
+**Jira:** epic CP-1
+
+**Goal:** Run a job on my own server instead of a GitHub-hosted machine.
+
+**What I did**
+
+1. Started an EC2 instance github-runner-java (t3.micro, Ubuntu 24.04 LTS).
+2. Logged in over SSH and installed Git, curl, unzip, OpenJDK 17, Maven and Docker.
+3. Fixed "docker permission denied" by adding the ubuntu user to the docker group and logging in again.
+4. Checked the repo settings for safety: a public repo with a self-hosted runner is risky, so fork pull requests need approval ("Require approval for all external contributors") and the workflow token is read-only.
+5. Downloaded the GitHub runner (version 2.338.2), registered it with name ec2-java-build and label java-build, and installed it as a service (svc.sh). The Runners page showed it as Idle.
+6. Wrote healthcare-selfhosted-ci.yml with runs-on: [self-hosted, linux, java-build]. Manual start only. Committed ac65b24.
+7. First attempt failed with "No space left on device". I freed space and grew the disk from 8 to 20 GiB (growpart, resize2fs), then re-ran.
+8. Run #1 (attempt 2): Success in 1m 33s. The runner page showed the active job and then 29 s. Run #2: Success in 35 s.
+9. At the end the runner shows Offline because the EC2 machine is switched off to save cost.
+
+**Commands**
+
+*Install tools on EC2*
+
+```bash
+java -version
+mvn -v
+sudo apt install -y git curl unzip openjdk-17-jdk maven
+sudo apt install -y docker.io docker-buildx
+sudo systemctl enable --now docker
+```
+
+*Let the ubuntu user run Docker*
+
+```bash
+docker run hello-world      # permission denied
+sudo usermod -aG docker ubuntu
+exit                          # log out, log in again
+docker run hello-world      # works
+```
+
+*Download the runner*
+
+```bash
+mkdir -p ~/actions-runner && cd ~/actions-runner
+VER=$(curl -s https://api.github.com/repos/actions/runner/releases/latest | grep '"tag_name"' | cut -d '"' -f4 | tr -d v)
+echo $VER
+curl -o runner.tar.gz -L https://github.com/actions/runner/releases/download/v$VER/actions-runner-linux-x64-$VER.tar.gz
+tar xzf runner.tar.gz
+ls
+```
+
+*Register and start as a service (the token comes from the GitHub "Add new self-hosted runner" page; never share it)*
+
+```bash
+./config.sh --url https://github.com/Jhansi-112/HealthCare-APP --token <registration-token-from-GitHub>
+# runner name: ec2-java-build    label: java-build
+sudo ./svc.sh install
+sudo ./svc.sh start
+sudo ./svc.sh status
+```
+
+*Workflow file: commit and push*
+
+```bash
+python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1])); print('YAML OK')" .github/workflows/healthcare-selfhosted-ci.yml
+git add .github/workflows/healthcare-selfhosted-ci.yml
+git commit -m "Add manual workflow that runs on the self-hosted EC2 runner"
+git push
+```
+
+**Why:** A self-hosted runner gives control of the machine, tools and cost. The label java-build routes the job to my server. On a public repo it must be locked down: manual start only, approval for outside contributors, read-only token, and the server stopped when idle.
+
+**Screenshots** (21, commands are highlighted)
+
+<div align="center"><img src="assets/screenshots/s07-ec2-instance-running.webp" alt="EC2 instance running" width="92%"><br><sub>EC2 instance running. t3.micro instance 'github-runner-java' is Running. Account number and public IP are hidden.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-java-and-mvn-not-found.webp" alt="java and mvn not found" width="92%"><br><sub>java and mvn not found. java and mvn were missing, so I installed git, curl, unzip, OpenJDK 17 and Maven with apt.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-java-maven-docker-install.webp" alt="Java, Maven, Docker install" width="92%"><br><sub>Java, Maven, Docker install. Java 17.0.20.1 and Maven 3.8.7 found. Then sudo apt install -y docker.io docker-buildx.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-docker-permission-denied.webp" alt="Docker permission denied" width="92%"><br><sub>Docker permission denied. docker run hello-world gave 'permission denied'. I added the user to the docker group with usermod, logged out and in again.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-docker-works-for-ubuntu-user.webp" alt="Docker works for ubuntu user" width="92%"><br><sub>Docker works for ubuntu user. docker run hello-world pulled the image and printed Hello from Docker!.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-fork-pull-request-approval.webp" alt="Fork pull request approval" width="92%"><br><sub>Fork pull request approval. Settings > Actions: 'Require approval for all external contributors' is selected. This protects the self-hosted runner.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-workflow-permissions-photo.webp" alt="Workflow permissions (photo)" width="92%"><br><sub>Workflow permissions (photo). Settings > Actions > Workflow permissions: 'Read repository contents and packages permissions' is selected. The workflow token is read-only.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-new-self-hosted-runner-page.webp" alt="New self-hosted runner page" width="92%"><br><sub>New self-hosted runner page. GitHub warns that self-hosted runners on public repos are not recommended. I chose Linux / x64.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-download-the-runner.webp" alt="Download the runner" width="92%"><br><sub>Download the runner. mkdir actions-runner, curl the runner package (version 2.338.2), tar xzf, ls shows config.sh and run.sh.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-register-the-runner.webp" alt="Register the runner" width="92%"><br><sub>Register the runner. config.sh asked for the runner name (ec2-java-build) and label (java-build). Runner added, settings saved.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-runner-service-is-running.webp" alt="Runner service is running" width="92%"><br><sub>Runner service is running. svc.sh status: active (running). The runner connected to GitHub and listens for jobs (version 2.338.2).</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-runner-is-idle.webp" alt="Runner is Idle" width="92%"><br><sub>Runner is Idle. Runners page: ec2-java-build, labels self-hosted Linux X64 java-build, status Idle.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-write-the-self-hosted-workflow.webp" alt="Write the self-hosted workflow" width="92%"><br><sub>Write the self-hosted workflow. cat > .github/workflows/healthcare-selfhosted-ci.yml with runs-on: [self-hosted, linux, java-build].</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-commit-ac65b24-and-push.webp" alt="Commit ac65b24 and push" width="92%"><br><sub>Commit ac65b24 and push. YAML OK, commit ac65b24 'Add manual workflow that runs on the self-hosted EC2 runner' (37 insertions). Pushed 4a057b7..ac65b24.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-run-1-queued-on-ec2.webp" alt="Run #1 queued on EC2" width="92%"><br><sub>Run #1 queued on EC2. HealthCare Self-Hosted CI run #1 started manually. Job: Build and test on EC2 runner.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-runner-busy.webp" alt="Runner busy" width="92%"><br><sub>Runner busy. On the runner page the Active Job shows the workflow running on ec2-java-build.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-runner-job-done-29-s.webp" alt="Runner job done (29 s)" width="92%"><br><sub>Runner job done (29 s). The job on the runner finished in 29 s.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-run-1-success-1m-33s.webp" alt="Run #1 = Success (1m 33s)" width="92%"><br><sub>Run #1 = Success (1m 33s). Latest attempt #2 passed. The first attempt had failed with 'No space left on device', so I made the disk bigger (8 to 20 GiB).</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-workflow-page.webp" alt="Workflow page" width="92%"><br><sub>Workflow page. One run of 'HealthCare Self-Hosted CI - Jhansi', 1m 33s. The Run workflow button is for starting it by hand.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-run-2-success-35-s.webp" alt="Run #2 = Success (35 s)" width="92%"><br><sub>Run #2 = Success (35 s). The second run took 35 s.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s07-runner-offline.webp" alt="Runner Offline" width="92%"><br><sub>Runner Offline. At the end the runner shows Offline, because the EC2 machine is not running.</sub></div>
+
+**Errors and fixes**
+
+| Problem | Fix |
+|---|---|
+| `java` and `mvn` not found on EC2 | They were not installed. `sudo apt install -y git curl unzip openjdk-17-jdk maven`. |
+| `docker` permission denied on EC2 | The user was not in the docker group. `sudo usermod -aG docker ubuntu`, then log in again. |
+| `No space left on device` on the runner | The 8 GiB disk was full. Grow the volume to 20 GiB, then `growpart` and `resize2fs`. |
+
+---
+
+### Step 8: README, Jira link and wrap-up
+
+<div align="center"><img src="assets/diagrams/step-8.svg" alt="Step 8" width="100%"></div>
+
+**Jira:** epic CP-1
+
+**Goal:** Document the work and connect the code to the tracker.
+
+**What I did**
+
+1. Wrote the project README and pushed it (commit af7a914, 180 insertions).
+2. Created branch CP-1-ci-pipeline-health-care-app, committed "CP-1 Link Jira epic in README" and pushed with git push -u origin.
+3. Opened pull request #3 and merged it. Jira (CP-1, Development panel) shows the pull request as MERGED.
+4. The repo page shows 24 commits and the latest merge commit. The fork compare page shows 20 commits and 45 files changed against the trainer's repo.
+
+**Commands**
+
+*Commit the README*
+
+```bash
+git status --short
+git add README.md
+git commit -m "Add project README: pipeline, setup, results, problems and fixes"
+git push
+```
+
+*Branch named after the Jira ticket*
+
+```bash
+git diff --stat
+git add README.md
+git commit -m "CP-1 Link Jira epic in README"
+git push -u origin CP-1-ci-pipeline-health-care-app
+```
+
+**Why:** Putting the Jira key (CP-1) in the branch name and commit message lets Jira show the branch, commit and pull request on the ticket. That is traceability from idea to code.
+
+**Screenshots** (7, commands are highlighted)
+
+<div align="center"><img src="assets/screenshots/s08-readme-commit-af7a914.webp" alt="README commit af7a914" width="92%"><br><sub>README commit af7a914. Commit af7a914 'Add project README: pipeline, setup, results, problems and fixes' (180 insertions). Pushed ac65b24..af7a914.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s08-repo-page.webp" alt="Repo page" width="92%"><br><sub>Repo page. HealthCare-APP is Public, forked from the trainer's repo. 22 commits. Latest commit: Add project README.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s08-jira-branch-and-push.webp" alt="Jira branch and push" width="92%"><br><sub>Jira branch and push. git commit 'CP-1 Link Jira epic in README' on branch CP-1-ci-pipeline-health-care-app, then git push -u origin.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s08-jira-sees-the-pull-request.webp" alt="Jira sees the pull request" width="92%"><br><sub>Jira sees the pull request. Jira CP-1 > Development shows pull request #3 'CP-1 Link Jira epic in README' as MERGED.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s08-branches-page-photo.webp" alt="Branches page (photo)" width="92%"><br><sub>Branches page (photo). master is the default branch. Branch CP-1-ci-pipeline-health-care-app is linked to pull request #3.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s08-repo-after-merge-photo.webp" alt="Repo after merge (photo)" width="92%"><br><sub>Repo after merge (photo). Merge pull request #3 from Jhansi-112/CP-1-ci-pipeline-health-care-app. 24 commits on the repo page.</sub></div>
+
+<div align="center"><img src="assets/screenshots/s08-fork-vs-trainer-repo-photo.webp" alt="Fork vs trainer repo (photo)" width="92%"><br><sub>Fork vs trainer repo (photo). Comparing the trainer's repo and my fork: 20 commits and 45 files changed. Able to merge.</sub></div>
+
+---
+
+## Results
+
+- Full pipeline: 15 green jobs (5 unit tests, 5 Sonar scans, 5 Docker jobs). Run #10 took 2 min 37 s.
+- 5 SonarCloud projects, all Quality Gate **Passed**.
+- 5 Docker Hub repositories, each with a commit SHA tag and `latest`.
+- A change in `doctor-service` only: the path pipeline built **only doctor-service** (run #5: 2 min 48 s, run #6: 2 min 33 s).
+- EC2 runner job: Success (run #1 in 1 min 33 s, run #2 in 35 s).
+
+**Known limits:** coverage shows 0% (one small test per service, no coverage report yet). The Sonar Quality Gate does not block the pipeline yet. Sonar flags `http.csrf().disable()` in `user-service` for review. I did not change it.
+
+## All problems and fixes
+
+| # | Problem | Cause | Fix |
+|---|---|---|---|
+| 1 | `NO_PUBKEY` when installing Docker | Commands pasted together, key file not saved | Download the key again, check it, add the source again |
+| 2 | `git push`: password authentication is not supported | Account password used, not a token | `git credential-cache exit`, push with a token |
+| 3 | Path workflow skipped every job | `outputs.count` does not exist in paths-filter | Count the `changes` list with `jq length` |
+| 4 | Sonar failed: `invalid header value` | Hidden line break in the `SONAR_TOKEN` secret | Save the secret again as one clean line, re-run |
+| 5 | Sonar needs a newer Java | Scanner needs JDK 21, app builds on 17 | Only the Sonar job uses JDK 21 |
+| 6 | Duplicate runs and image pushes | Two workflows started on every push | Disabled the trainer's two, made the full pipeline manual only (commit `180837b`) |
+| 7 | Images pushed on pull requests | No event check | `if: github.event_name != 'pull_request'` |
+| 8 | Build folders in Git | No `.gitignore` | Added `.gitignore` |
+| 9 | Quality Gate "Not computed" | First analysis has nothing to compare | Expected. It passed later. |
+| 10 | `java` and `mvn` not found on EC2 | Not installed yet | `sudo apt install -y git curl unzip openjdk-17-jdk maven` |
+| 11 | `docker` permission denied on EC2 | User not in the docker group | `sudo usermod -aG docker ubuntu`, log in again |
+| 12 | `No space left on device` on the runner | 8 GiB disk full | Grew the volume to 20 GiB (`growpart`, `resize2fs`) |
+| 13 | Typo in the repo name | Original fork name misspelled | Renamed to `HealthCare-APP` |
+
+**What I learned**
+
+- Check every command's output before the next one.
+- A matrix with `fail-fast: false` shows the full picture in one run.
+- Path filters save time in a monorepo, but check which outputs an action really has.
+- Never print or commit credentials. Paste secrets without line breaks.
+- Tag images with the commit SHA so each image traces to a commit.
+- Size the build server disk for Docker images.
+- On a public repo, keep self-hosted runner jobs manual and require approval for forks.
+- Stop cloud servers when they are idle.
+
+**Next steps:** fail the pipeline when the Quality Gate fails, add a coverage report, add dependency scanning, use short-lived runners, add CD to Kubernetes.
+
+## More photos
+
+Phone photos of my screen taken while working.
+
+
+| | | | |
+|---|---|---|---|
+| <img src="assets/screenshots/p-self-hosted-run-1-photo.webp" width="200" alt="Self-hosted run #1 (photo)"><br><sub>Self-hosted run #1 (photo)</sub> | <img src="assets/screenshots/p-runner-idle-photo.webp" width="200" alt="Runner idle (photo)"><br><sub>Runner idle (photo)</sub> | <img src="assets/screenshots/p-runner-has-no-job-photo.webp" width="200" alt="Runner has no job (photo)"><br><sub>Runner has no job (photo)</sub> | <img src="assets/screenshots/p-runner-registered-photo.webp" width="200" alt="Runner registered (photo)"><br><sub>Runner registered (photo)</sub> |
+| <img src="assets/screenshots/p-actions-list-photo.webp" width="200" alt="Actions list (photo)"><br><sub>Actions list (photo)</sub> | <img src="assets/screenshots/p-sonarcloud-first-analysis-photo.webp" width="200" alt="SonarCloud first analysis (photo)"><br><sub>SonarCloud first analysis (photo)</sub> | <img src="assets/screenshots/p-sonar-error-photo.webp" width="200" alt="Sonar error (photo)"><br><sub>Sonar error (photo)</sub> | <img src="assets/screenshots/p-run-9-failure-photo.webp" width="200" alt="Run #9 failure (photo)"><br><sub>Run #9 failure (photo)</sub> |
+
+## Final project structure
+
+```text
+HealthCare-APP/
+├── README.md
+├── index.html
+├── assets/
+│   ├── diagrams/        hero, tools, architecture, workflow, jira, step-1 ... step-8 (SVG)
+│   └── screenshots/     all screenshots (WebP)
+├── .github/workflows/
+│   ├── healthcare-path-ci.yml
+│   ├── healthcare-ci.yml
+│   ├── healthcare-selfhosted-ci.yml
+│   ├── java-services-ci.yml           (disabled, trainer's file)
+│   └── java-services-path-ci.yml      (disabled, trainer's file)
+└── healthcare-microservices/
+    ├── appointment-service/
+    ├── doctor-service/
+    ├── patient-service/
+    ├── report-service/
+    └── user-service/
+```
+
+## Run it yourself
+
+1. Fork this repo.
+2. Make your own SonarCloud organization and five projects. Make a Docker Hub access token.
+3. In your fork: Settings, Secrets and variables, Actions. Add the secrets `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `SONAR_TOKEN` and the variable `SONAR_ORGANIZATION`.
+4. Open the Actions tab, pick **HealthCare Path CI** (or the full pipeline), click **Run workflow**.
+5. Change one file inside `doctor-service/` and push. Only `doctor-service` builds.
+
+**Result:** tests, scans and Docker images for the changed services, with no manual work.
+
+<div align="center"><sub>Built step by step with GitHub Actions, Maven, SonarCloud, Docker, AWS and Jira.<br>Jhansi Bukke</sub></div>
