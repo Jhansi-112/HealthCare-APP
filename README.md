@@ -3,7 +3,7 @@
 
 # HealthCare-APP CI Pipeline
 
-**A hospital check-up for code: every push is scanned, tested, quality-checked and packed as a Docker image.**
+**Every push is built, tested, scanned with SonarCloud and packed as a Docker image by GitHub Actions.**
 
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
 ![Java](https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
@@ -25,7 +25,7 @@
 | **Cloud and OS** | AWS EC2 (Ubuntu 24.04) for the runner. Ubuntu on WSL2 and VS Code on my machine. |
 | **Team workflow** | Jira epic CP-1. The ticket key is in the branch name and the commit message. Pull request, then merge. |
 | **Safe by design** | Tokens are GitHub secrets. The workflow token is read-only. No password is stored in the repo. |
-| **Proof** | Every error and every screenshot below is from my own run. Commands are highlighted in the pictures. |
+| **Proof** | 90 screenshots from my own run. The commands are highlighted in the pictures. |
 
 ## Contents
 
@@ -49,18 +49,16 @@
 
 A team changes code many times a day. If a person builds, tests and packs every change by hand, it is slow. People forget steps. A bug is found late, after other people already used the code.
 
-### The idea
+### How it works
 
-A hospital does not treat a patient by guessing. The patient goes through a fixed path: **reception, scan, lab, pharmacy**. My pipeline treats code in the same way.
-
-| Hospital | My pipeline |
-|---|---|
-| Reception checks who arrived | `detect-changes` finds which service folder changed |
-| Scan room | Maven builds and runs unit tests |
-| Lab | SonarCloud checks code quality |
-| Pharmacy | Docker builds the image and pushes it to Docker Hub |
-| Night shift | A self-hosted runner on AWS EC2 |
-| Patient record | Jira ticket CP-1 and the commit history |
+| Stage | Tool | What it does |
+|---|---|---|
+| 1. Detect | GitHub Actions + `dorny/paths-filter` | Finds which service folder changed |
+| 2. Test | Maven, Java 17 | Builds and runs unit tests for each changed service |
+| 3. Scan | SonarCloud | Checks code quality and security |
+| 4. Image | Docker + Docker Hub | Builds one image per service and pushes it |
+| 5. Own server | Self-hosted runner on AWS EC2 | Runs a job on my own machine |
+| 6. Track | Jira epic CP-1 | Keeps the work, branch and commits linked |
 
 ### The solution
 
@@ -113,7 +111,7 @@ All 5 services pass tests and Sonar. All 5 images are on Docker Hub. A change in
 
 <div align="center"><img src="assets/diagrams/architecture.svg" alt="Architecture" width="100%"></div>
 
-**How to read it:** the developer pushes code to the GitHub repo. GitHub Actions is the hospital. It sends each change through reception, scan room, lab and pharmacy. SonarCloud and Docker Hub are outside services. The EC2 server is the night shift: it runs one job when I start it by hand. Jira keeps the record of the work. Secrets stay hidden inside GitHub.
+**How to read it:** the developer pushes code to the GitHub repo. GitHub Actions sends each change through detect, test, scan and image push. SonarCloud and Docker Hub are outside services. The EC2 server is my own runner: it runs one job when I start it by hand. Jira keeps the record of the work. Secrets stay hidden inside GitHub.
 
 ### The workflows in `.github/workflows/`
 
@@ -131,11 +129,11 @@ All 5 services pass tests and Sonar. All 5 images are on Docker Hub. A change in
 <div align="center"><img src="assets/diagrams/workflow.svg" alt="Project flow" width="100%"></div>
 
 1. I push code (or open a pull request) on GitHub.
-2. **Reception** (`detect-changes`) finds which service folders changed.
-3. **Scan room** (`unit-test`) runs `mvn test` for each changed service, all at the same time.
-4. **Lab** (`sonar`) scans the code with SonarCloud. It starts only after the tests pass.
-5. **Pharmacy** (`docker-push`) builds one image per service and pushes it to Docker Hub with two tags: the commit SHA and `latest`. It does not run on pull requests.
-6. **Night shift:** on demand, the EC2 runner tests and builds `doctor-service`.
+2. **Detect** (`detect-changes`) finds which service folders changed.
+3. **Test** (`unit-test`) runs `mvn test` for each changed service, all at the same time.
+4. **Scan** (`sonar`) scans the code with SonarCloud. It starts only after the tests pass.
+5. **Image** (`docker-push`) builds one image per service and pushes it to Docker Hub with two tags: the commit SHA and `latest`. It does not run on pull requests.
+6. **Own server:** on demand, the EC2 runner tests and builds `doctor-service`.
 
 ---
 
@@ -198,6 +196,8 @@ I made a Jira project **CP** and one epic: **CP-1 "CI Pipeline – HealthCare-AP
 
 **Goal:** Get every account and the code ready before writing any pipeline.
 
+**Where I worked:** In the browser: GitHub, SonarCloud, Docker Hub and Jira. No commands in this step.
+
 **What I did**
 
 1. Forked the trainer's repo and renamed my copy to HealthCare-APP (the original name had a spelling mistake).
@@ -206,7 +206,7 @@ I made a Jira project **CP** and one epic: **CP-1 "CI Pipeline – HealthCare-AP
 
 **Why:** A CI pipeline needs three outside services: a code scanner, an image registry and a tracker. Setting them up first means the pipeline can be built in one go.
 
-*No screenshots for this step.*
+*I have no screenshots for this step, so none are shown.*
 
 **Errors and fixes**
 
@@ -224,6 +224,8 @@ I made a Jira project **CP** and one epic: **CP-1 "CI Pipeline – HealthCare-AP
 
 **Goal:** Prove that one service builds, tests and runs on my own machine before automating it.
 
+**Where I worked:** In my Ubuntu terminal on WSL2 and in VS Code.
+
 **What I did**
 
 1. Installed Git, curl, unzip, OpenJDK 17, Maven and Docker on Ubuntu (WSL2).
@@ -235,7 +237,11 @@ I made a Jira project **CP** and one epic: **CP-1 "CI Pipeline – HealthCare-AP
 
 **Commands**
 
-*Install tools*
+Run these in this order.
+
+**1. Install tools**
+
+Updates the package list and installs Git, curl, unzip, Java 17 and Maven.
 
 ```bash
 sudo apt update
@@ -243,7 +249,9 @@ sudo apt install -y git curl unzip
 sudo apt install -y openjdk-17-jdk maven
 ```
 
-*Check versions*
+**2. Check versions**
+
+Shows each tool version. Every command must print a version, not an error.
 
 ```bash
 git --version
@@ -252,14 +260,18 @@ mvn -v
 docker --version
 ```
 
-*Start Docker and test*
+**3. Start Docker and test**
+
+Starts the Docker service. `hello-world` proves Docker can run a container.
 
 ```bash
 sudo service docker start
 docker run hello-world
 ```
 
-*Git settings*
+**4. Git settings**
+
+Tells Git my name and email, and keeps my login for 8 hours so I do not type it again.
 
 ```bash
 git config --global user.name "<your name>"
@@ -268,7 +280,9 @@ git config --global credential.helper 'cache --timeout=28800'
 git config --global --list
 ```
 
-*Open the project*
+**5. Open the project**
+
+Goes into the project folder, checks Git, shows the GitHub link, opens VS Code here.
 
 ```bash
 cd ~/projects/HealthCare-APP
@@ -277,7 +291,9 @@ git remote -v
 code .
 ```
 
-*Build and run one service*
+**6. Build and run one service**
+
+`mvn -B clean install` builds and tests doctor-service. `java -jar` runs it. Spring Boot starts on port 8080.
 
 ```bash
 cd ~/projects/HealthCare-APP/healthcare-microservices/doctor-service
@@ -286,7 +302,9 @@ ls target/*.jar
 java -jar target/doctor-service-0.0.1-SNAPSHOT.jar
 ```
 
-*Build the Docker image*
+**7. Build the Docker image**
+
+Builds the image from the Dockerfile and lists it. This is what the pipeline will do later.
 
 ```bash
 docker build -t doctor-service:test .
@@ -295,7 +313,7 @@ docker images | grep doctor-service
 
 **Why:** If a service does not build by hand, a pipeline cannot fix it. Doing it once manually shows what the pipeline must repeat: build, test, package, image.
 
-**Screenshots** (11, commands are highlighted)
+**Screenshots, in the order I did the work** (11; commands are highlighted)
 
 <div align="center"><img src="assets/screenshots/s02-git-push-blocked-then-fixed.webp" alt="Git push blocked, then fixed" width="92%"><br><sub>Git push blocked, then fixed. The first push failed: GitHub does not accept an account password. I cleared the cached login with git credential-cache exit and pushed again. It worked.</sub></div>
 
@@ -337,6 +355,8 @@ docker images | grep doctor-service
 
 **Goal:** Give the pipeline its credentials safely, never inside the code.
 
+**Where I worked:** Terminal for the tests. GitHub website for the secrets: Settings, Secrets and variables, Actions.
+
 **What I did**
 
 1. Tested the Docker Hub login on my machine, then logged out (docker login -u, docker logout).
@@ -347,14 +367,20 @@ docker images | grep doctor-service
 
 **Commands**
 
-*Test the Docker Hub login*
+Run these in this order.
+
+**1. Test the Docker Hub login**
+
+Checks that my Docker Hub login works, then logs out.
 
 ```bash
 docker login -u <docker-hub-user>
 docker logout
 ```
 
-*Test the Sonar token without showing it*
+**2. Test the Sonar token without showing it**
+
+`read -s` hides the token while I paste it. The two `curl` lines check the token and my organization. `unset` removes the token from the shell.
 
 ```bash
 read -s -p "Paste Sonar token: " SONAR_TOKEN_TEST; echo
@@ -365,7 +391,7 @@ unset SONAR_TOKEN_TEST
 
 **Why:** A secret in the code can be copied by anyone who reads the repo. GitHub secrets are hidden in logs and only the workflow can read them. Variables hold values that are not secret.
 
-**Screenshots** (4, commands are highlighted)
+**Screenshots, in the order I did the work** (4; commands are highlighted)
 
 <div align="center"><img src="assets/screenshots/s03-docker-login-and-sonar-token-check.webp" alt="Docker login and Sonar token check" width="92%"><br><sub>Docker login and Sonar token check. docker login -u worked (Login Succeeded), then docker logout. The Sonar token was typed with read -s so it is hidden.</sub></div>
 
@@ -391,6 +417,8 @@ unset SONAR_TOKEN_TEST
 
 **Goal:** Build the pipeline: unit tests for 5 services in parallel, then a SonarCloud scan.
 
+**Where I worked:** VS Code and the Ubuntu terminal. Then the GitHub Actions tab and SonarCloud.
+
 **What I did**
 
 1. Created .github/workflows/healthcare-ci.yml with three ideas: a matrix of 5 services, fail-fast: false and timeouts on every job and step.
@@ -403,7 +431,11 @@ unset SONAR_TOKEN_TEST
 
 **Commands**
 
-*Create and check the file*
+Run these in this order.
+
+**1. Create and check the file**
+
+Creates the workflow file, then checks the YAML for mistakes.
 
 ```bash
 cd ~/projects/HealthCare-APP
@@ -414,7 +446,9 @@ code .github/workflows/healthcare-ci.yml
 grep -nE '^(jobs:|  unit-test:|  sonar:|  docker-build:)' .github/workflows/healthcare-ci.yml
 ```
 
-*Commit and push*
+**2. Commit and push**
+
+Saves the file in Git and sends it to GitHub. The push starts the workflow.
 
 ```bash
 git add .github/workflows/healthcare-ci.yml
@@ -422,9 +456,35 @@ git commit -m "Add HealthCare CI workflow (build, test, sonar, docker build)"
 git push
 ```
 
+**Workflow used**
+
+Workflow `healthcare-ci.yml` (first version: matrix, `fail-fast: false`, timeouts, `needs`).
+
+```yaml
+on:
+  workflow_dispatch:     # (later made manual-only, see Stage 4C)
+jobs:
+  unit-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [appointment-service, doctor-service, patient-service, report-service, user-service]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: maven }
+      - run: mvn -B -ntp test
+  sonar:
+    needs: unit-test          # scan only after tests pass
+    # JDK 21 for the Sonar scanner, project key jhansi-112_<service>
+```
+Shortened to the key lines. The full file is in `.github/workflows/healthcare-ci.yml`.
+
+
 **Why:** A matrix runs the same job for every service at the same time. fail-fast: false lets every service show its own result. needs makes Sonar wait for green tests, so bad code is not scanned or shipped.
 
-**Screenshots** (12, commands are highlighted)
+**Screenshots, in the order I did the work** (12; commands are highlighted)
 
 <div align="center"><img src="assets/screenshots/s04-create-healthcare-ci-yml.webp" alt="Create healthcare-ci.yml" width="92%"><br><sub>Create healthcare-ci.yml. I made the file .github/workflows/healthcare-ci.yml and checked the job names with grep.</sub></div>
 
@@ -468,6 +528,8 @@ git push
 
 **Goal:** After tests and Sonar pass, build one Docker image per service and push it to Docker Hub.
 
+**Where I worked:** VS Code and the Ubuntu terminal. Then the GitHub Actions tab and Docker Hub.
+
 **What I did**
 
 1. Replaced the old docker-build job with a docker-push job (needs: unit-test and sonar).
@@ -479,7 +541,11 @@ git push
 
 **Commands**
 
-*Replace docker-build with docker-push*
+Run these in this order.
+
+**1. Replace docker-build with docker-push**
+
+Finds the old job, deletes it, and adds the new docker-push job at the end of the file.
 
 ```bash
 cd ~/projects/HealthCare-APP
@@ -492,7 +558,9 @@ cat >> .github/workflows/healthcare-ci.yml <<'EOF'
 EOF
 ```
 
-*Check YAML, commit, push*
+**2. Check YAML, commit, push**
+
+Checks the YAML, shows changed files, commits and pushes.
 
 ```bash
 python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1])); print('YAML OK')" .github/workflows/healthcare-ci.yml
@@ -502,9 +570,35 @@ git commit -m "Push service images to Docker Hub"
 git push
 ```
 
+**Workflow used**
+
+Workflow `healthcare-ci.yml`, job `docker-push`:
+
+```yaml
+  docker-push:
+    name: Docker push - ${{ matrix.service }}
+    needs: [unit-test, sonar]
+    if: ${{ github.event_name != 'pull_request' }}
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./healthcare-microservices/${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/healthcare-${{ matrix.service }}:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/healthcare-${{ matrix.service }}:latest
+```
+Shortened to the key lines. The full file is in `.github/workflows/healthcare-ci.yml`.
+
+
 **Why:** Tagging with the commit SHA means every image can be traced to the exact code. latest points to the newest build. Pushing only after tests and the scan means broken code never reaches the registry.
 
-**Screenshots** (14, commands are highlighted)
+**Screenshots, in the order I did the work** (14; commands are highlighted)
 
 <div align="center"><img src="assets/screenshots/s05-add-docker-push-job.webp" alt="Add docker-push job" width="92%"><br><sub>Add docker-push job. I used grep, sed and cat >> to put the docker-push job in healthcare-ci.yml.</sub></div>
 
@@ -550,6 +644,8 @@ git push
 
 **Goal:** Build only the service whose folder changed, and stop duplicate runs.
 
+**Where I worked:** VS Code and the Ubuntu terminal. Then the GitHub Actions tab.
+
 **What I did**
 
 1. Wrote healthcare-path-ci.yml. A detect-changes job (dorny/paths-filter) finds which service folders changed. Its list feeds the matrix of the other jobs.
@@ -561,7 +657,11 @@ git push
 
 **Commands**
 
-*Create the path workflow*
+Run these in this order.
+
+**1. Create the path workflow**
+
+Creates the second workflow that builds only the changed services.
 
 ```bash
 cd ~/projects/HealthCare-APP
@@ -572,7 +672,9 @@ cat > .github/workflows/healthcare-path-ci.yml <<'EOF'
 EOF
 ```
 
-*Check YAML, commit, push*
+**2. Check YAML, commit, push**
+
+Checks the YAML, shows changed files, commits and pushes.
 
 ```bash
 python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1])); print('YAML OK')" .github/workflows/healthcare-path-ci.yml
@@ -581,7 +683,9 @@ git commit -m "Add HealthCare path-based CI workflow"
 git push
 ```
 
-*Test the path trigger (change one service only)*
+**3. Test the path trigger**
+
+
 
 ```bash
 echo "# path test" >> healthcare-microservices/doctor-service/README.md
@@ -590,7 +694,9 @@ git commit -m "Test path trigger on doctor-service"
 git push
 ```
 
-*Make the full CI manual-only*
+**4. Make the full CI manual-only**
+
+Changes the trigger so the full pipeline runs only when I click Run workflow. This stops duplicate runs.
 
 ```bash
 git diff --stat
@@ -599,9 +705,46 @@ git commit -m "Make full CI manual-only; path CI handles pushes"
 git push
 ```
 
+**Workflow used**
+
+Workflow `healthcare-path-ci.yml`: the trigger and the `detect-changes` job.
+
+```yaml
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "healthcare-microservices/appointment-service/**"
+      - "healthcare-microservices/doctor-service/**"
+      - "healthcare-microservices/patient-service/**"
+      - "healthcare-microservices/report-service/**"
+      - "healthcare-microservices/user-service/**"
+      - ".github/workflows/healthcare-path-ci.yml"
+  pull_request:            # same paths
+  workflow_dispatch:
+
+jobs:
+  detect-changes:
+    steps:
+      - uses: dorny/paths-filter@v3        # one filter per service
+      - name: Build service matrix
+        run: |
+          echo "services=${CHANGED_SERVICES:-[]}" >> "$GITHUB_OUTPUT"
+          echo "service_count=$(echo "${CHANGED_SERVICES:-[]}" | jq length)" >> "$GITHUB_OUTPUT"
+  unit-test:
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.service_count != '0' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.detect-changes.outputs.services) }}
+```
+The fix for the "skipped every job" problem is the `jq length` line. The full file is in `.github/workflows/healthcare-path-ci.yml`.
+
+
 **Why:** In a monorepo, building everything on every change wastes time and money. The detect-changes job turns changed folders into a JSON list, and the matrix builds just those. Two workflows on the same trigger caused duplicate runs and duplicate image pushes, so only one workflow now starts on push.
 
-**Screenshots** (25, commands are highlighted)
+**Screenshots, in the order I did the work** (25; commands are highlighted)
 
 <div align="center"><img src="assets/screenshots/s06-write-healthcare-path-ci-yml.webp" alt="Write healthcare-path-ci.yml" width="92%"><br><sub>Write healthcare-path-ci.yml. cat > .github/workflows/healthcare-path-ci.yml with push paths for the 5 service folders.</sub></div>
 
@@ -670,6 +813,8 @@ git push
 
 **Goal:** Run a job on my own server instead of a GitHub-hosted machine.
 
+**Where I worked:** AWS console, then SSH into the EC2 server. Then the GitHub Actions tab.
+
 **What I did**
 
 1. Started an EC2 instance github-runner-java (t3.micro, Ubuntu 24.04 LTS).
@@ -684,7 +829,11 @@ git push
 
 **Commands**
 
-*Install tools on EC2*
+Run these in this order.
+
+**1. Install tools on EC2**
+
+Installs Git, Java 17, Maven and Docker on the server (over SSH).
 
 ```bash
 java -version
@@ -694,7 +843,9 @@ sudo apt install -y docker.io docker-buildx
 sudo systemctl enable --now docker
 ```
 
-*Let the ubuntu user run Docker*
+**2. Let the ubuntu user run Docker**
+
+Adds the user to the docker group. Log out and in again to use it.
 
 ```bash
 docker run hello-world      # permission denied
@@ -703,7 +854,9 @@ exit                          # log out, log in again
 docker run hello-world      # works
 ```
 
-*Download the runner*
+**3. Download the runner**
+
+Downloads and unpacks the GitHub runner program on the server.
 
 ```bash
 mkdir -p ~/actions-runner && cd ~/actions-runner
@@ -714,7 +867,9 @@ tar xzf runner.tar.gz
 ls
 ```
 
-*Register and start as a service (the token comes from the GitHub "Add new self-hosted runner" page; never share it)*
+**4. Register and start as a service**
+
+
 
 ```bash
 ./config.sh --url https://github.com/Jhansi-112/HealthCare-APP --token <registration-token-from-GitHub>
@@ -724,7 +879,9 @@ sudo ./svc.sh start
 sudo ./svc.sh status
 ```
 
-*Workflow file: commit and push*
+**5. Workflow file: commit and push**
+
+Saves the self-hosted workflow and sends it to GitHub.
 
 ```bash
 python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1])); print('YAML OK')" .github/workflows/healthcare-selfhosted-ci.yml
@@ -733,9 +890,43 @@ git commit -m "Add manual workflow that runs on the self-hosted EC2 runner"
 git push
 ```
 
+**Workflow used**
+
+Workflow `healthcare-selfhosted-ci.yml`:
+
+```yaml
+name: HealthCare Self-Hosted CI - Jhansi
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-on-ec2:
+    name: Build and test on EC2 runner
+    runs-on: [self-hosted, linux, java-build]
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: healthcare-microservices/doctor-service
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show runner details
+        run: |
+          echo "Running on host: $(hostname)"
+          whoami
+          java -version
+          mvn -v
+          docker --version
+      - name: Run unit tests
+        run: mvn -B -ntp test
+      - name: Build Docker image
+        run: docker build -t doctor-service:selfhosted .
+```
+
+
 **Why:** A self-hosted runner gives control of the machine, tools and cost. The label java-build routes the job to my server. On a public repo it must be locked down: manual start only, approval for outside contributors, read-only token, and the server stopped when idle.
 
-**Screenshots** (21, commands are highlighted)
+**Screenshots, in the order I did the work** (20; commands are highlighted)
 
 <div align="center"><img src="assets/screenshots/s07-ec2-instance-running.webp" alt="EC2 instance running" width="92%"><br><sub>EC2 instance running. t3.micro instance 'github-runner-java' is Running. Account number and public IP are hidden.</sub></div>
 
@@ -748,8 +939,6 @@ git push
 <div align="center"><img src="assets/screenshots/s07-docker-works-for-ubuntu-user.webp" alt="Docker works for ubuntu user" width="92%"><br><sub>Docker works for ubuntu user. docker run hello-world pulled the image and printed Hello from Docker!.</sub></div>
 
 <div align="center"><img src="assets/screenshots/s07-fork-pull-request-approval.webp" alt="Fork pull request approval" width="92%"><br><sub>Fork pull request approval. Settings > Actions: 'Require approval for all external contributors' is selected. This protects the self-hosted runner.</sub></div>
-
-<div align="center"><img src="assets/screenshots/s07-workflow-permissions-photo.webp" alt="Workflow permissions (photo)" width="92%"><br><sub>Workflow permissions (photo). Settings > Actions > Workflow permissions: 'Read repository contents and packages permissions' is selected. The workflow token is read-only.</sub></div>
 
 <div align="center"><img src="assets/screenshots/s07-new-self-hosted-runner-page.webp" alt="New self-hosted runner page" width="92%"><br><sub>New self-hosted runner page. GitHub warns that self-hosted runners on public repos are not recommended. I chose Linux / x64.</sub></div>
 
@@ -797,6 +986,8 @@ git push
 
 **Goal:** Document the work and connect the code to the tracker.
 
+**Where I worked:** VS Code, the terminal, GitHub and Jira.
+
 **What I did**
 
 1. Wrote the project README and pushed it (commit af7a914, 180 insertions).
@@ -806,7 +997,11 @@ git push
 
 **Commands**
 
-*Commit the README*
+Run these in this order.
+
+**1. Commit the README**
+
+Saves the README and sends it to GitHub.
 
 ```bash
 git status --short
@@ -815,7 +1010,9 @@ git commit -m "Add project README: pipeline, setup, results, problems and fixes"
 git push
 ```
 
-*Branch named after the Jira ticket*
+**2. Branch named after the Jira ticket**
+
+Makes a branch with the Jira key in its name so Jira links it to the ticket.
 
 ```bash
 git diff --stat
@@ -826,7 +1023,7 @@ git push -u origin CP-1-ci-pipeline-health-care-app
 
 **Why:** Putting the Jira key (CP-1) in the branch name and commit message lets Jira show the branch, commit and pull request on the ticket. That is traceability from idea to code.
 
-**Screenshots** (7, commands are highlighted)
+**Screenshots, in the order I did the work** (4; commands are highlighted)
 
 <div align="center"><img src="assets/screenshots/s08-readme-commit-af7a914.webp" alt="README commit af7a914" width="92%"><br><sub>README commit af7a914. Commit af7a914 'Add project README: pipeline, setup, results, problems and fixes' (180 insertions). Pushed ac65b24..af7a914.</sub></div>
 
@@ -835,12 +1032,6 @@ git push -u origin CP-1-ci-pipeline-health-care-app
 <div align="center"><img src="assets/screenshots/s08-jira-branch-and-push.webp" alt="Jira branch and push" width="92%"><br><sub>Jira branch and push. git commit 'CP-1 Link Jira epic in README' on branch CP-1-ci-pipeline-health-care-app, then git push -u origin.</sub></div>
 
 <div align="center"><img src="assets/screenshots/s08-jira-sees-the-pull-request.webp" alt="Jira sees the pull request" width="92%"><br><sub>Jira sees the pull request. Jira CP-1 > Development shows pull request #3 'CP-1 Link Jira epic in README' as MERGED.</sub></div>
-
-<div align="center"><img src="assets/screenshots/s08-branches-page-photo.webp" alt="Branches page (photo)" width="92%"><br><sub>Branches page (photo). master is the default branch. Branch CP-1-ci-pipeline-health-care-app is linked to pull request #3.</sub></div>
-
-<div align="center"><img src="assets/screenshots/s08-repo-after-merge-photo.webp" alt="Repo after merge (photo)" width="92%"><br><sub>Repo after merge (photo). Merge pull request #3 from Jhansi-112/CP-1-ci-pipeline-health-care-app. 24 commits on the repo page.</sub></div>
-
-<div align="center"><img src="assets/screenshots/s08-fork-vs-trainer-repo-photo.webp" alt="Fork vs trainer repo (photo)" width="92%"><br><sub>Fork vs trainer repo (photo). Comparing the trainer's repo and my fork: 20 commits and 45 files changed. Able to merge.</sub></div>
 
 ---
 
@@ -885,15 +1076,7 @@ git push -u origin CP-1-ci-pipeline-health-care-app
 
 **Next steps:** fail the pipeline when the Quality Gate fails, add a coverage report, add dependency scanning, use short-lived runners, add CD to Kubernetes.
 
-## More photos
 
-Phone photos of my screen taken while working.
-
-
-| | | | |
-|---|---|---|---|
-| <img src="assets/screenshots/p-self-hosted-run-1-photo.webp" width="200" alt="Self-hosted run #1 (photo)"><br><sub>Self-hosted run #1 (photo)</sub> | <img src="assets/screenshots/p-runner-idle-photo.webp" width="200" alt="Runner idle (photo)"><br><sub>Runner idle (photo)</sub> | <img src="assets/screenshots/p-runner-has-no-job-photo.webp" width="200" alt="Runner has no job (photo)"><br><sub>Runner has no job (photo)</sub> | <img src="assets/screenshots/p-runner-registered-photo.webp" width="200" alt="Runner registered (photo)"><br><sub>Runner registered (photo)</sub> |
-| <img src="assets/screenshots/p-actions-list-photo.webp" width="200" alt="Actions list (photo)"><br><sub>Actions list (photo)</sub> | <img src="assets/screenshots/p-sonarcloud-first-analysis-photo.webp" width="200" alt="SonarCloud first analysis (photo)"><br><sub>SonarCloud first analysis (photo)</sub> | <img src="assets/screenshots/p-sonar-error-photo.webp" width="200" alt="Sonar error (photo)"><br><sub>Sonar error (photo)</sub> | <img src="assets/screenshots/p-run-9-failure-photo.webp" width="200" alt="Run #9 failure (photo)"><br><sub>Run #9 failure (photo)</sub> |
 
 ## Final project structure
 
