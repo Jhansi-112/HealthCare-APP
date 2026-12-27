@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/diagrams/architecture-animated.svg" alt="HealthCare-APP CI pipeline architecture" width="100%">
+<img src="assets/diagrams/flow-animated.svg" alt="HealthCare-APP CI pipeline flow" width="100%">
 
 # HealthCare-APP: CI Pipeline for Java Microservices with GitHub Actions
 
@@ -68,6 +68,12 @@ This project automates the path from a code change to a tested, scanned and pack
 
 ## 🏗️ Architecture Overview
 
+The simple flow first. Each box is one stage of the pipeline.
+
+<img src="assets/diagrams/flow-animated.svg" width="100%" alt="Simple flow">
+
+The same pipeline with every tool, gate and secret:
+
 ```mermaid
 flowchart LR
   classDef dev fill:#0e3a5f,stroke:#38bdf8,color:#e2e8f0,stroke-width:2px
@@ -107,6 +113,8 @@ flowchart LR
   SEC -.->|masked secrets| DP
   GH -.->|manual run: healthcare-selfhosted-ci.yml| RUN --> JOB
 ```
+
+<img src="assets/diagrams/architecture-animated.svg" width="100%" alt="Detailed animated architecture">
 
 ### Components
 
@@ -289,110 +297,89 @@ HealthCare-APP/
 **Commands: Install tools**
 
 ```bash
+# Refreshes the package index so apt sees current versions.
 sudo apt update
+# Installs Git, curl and unzip.
 sudo apt install -y git curl unzip
+# Installs the Java 17 JDK and Maven.
 sudo apt install -y openjdk-17-jdk maven
 ```
-
-| Command | What it does |
-|---|---|
-| `sudo apt update` | Refreshes the package index so `apt` sees current versions. |
-| `sudo apt install -y git curl unzip` | Installs Git, curl and unzip. `-y` answers the confirmation prompt with yes. |
-| `sudo apt install -y openjdk-17-jdk maven` | Installs the Java 17 JDK and Maven. These build the services. |
 
 
 **Commands: Check versions**
 
 ```bash
+# Prints the version.
 git --version
+# Prints the version.
 java -version
+# Prints the version.
 mvn -v
+# Prints the version.
 docker --version
 ```
-
-| Command | What it does |
-|---|---|
-| `git --version` | Prints the version. A version line proves the tool is installed and on the PATH. |
-| `java -version` | Prints the version. A version line proves the tool is installed and on the PATH. |
-| `mvn -v` | Prints the version. A version line proves the tool is installed and on the PATH. |
-| `docker --version` | Prints the version. A version line proves the tool is installed and on the PATH. |
 
 
 **Commands: Start Docker and test**
 
 ```bash
+# Starts the Docker daemon.
 sudo service docker start
+# Runs a tiny test container.
 docker run hello-world
 ```
-
-| Command | What it does |
-|---|---|
-| `sudo service docker start` | Starts the Docker daemon. |
-| `docker run hello-world` | Runs a tiny test container. It proves the daemon, the image pull and the container start all work. |
 
 
 **Commands: Git settings**
 
 ```bash
+# Sets the author name used on every commit.
 git config --global user.name "<your name>"
+# Sets the author email used on every commit.
 git config --global user.email "<your email>"
+# Keeps my Git login in memory for 28800 s (8 h) so I do not type it for each push.
 git config --global credential.helper 'cache --timeout=28800'
+# Prints the global Git settings to confirm them.
 git config --global --list
 ```
-
-| Command | What it does |
-|---|---|
-| `git config --global user.name "<your name>"` | Sets the author name used on every commit. |
-| `git config --global user.email "<your email>"` | Sets the author email used on every commit. |
-| `git config --global credential.helper 'cache --timeout=28800'` | Keeps my Git login in memory for 28800 s (8 h) so I do not type it for each push. |
-| `git config --global --list` | Prints the global Git settings to confirm them. |
 
 
 **Commands: Open the project**
 
 ```bash
+# Changes into the project folder.
 cd ~/projects/HealthCare-APP
+# Shows the branch and changed files.
 git status
+# Shows the GitHub URL this clone pushes to and fetches from.
 git remote -v
+# Opens the current folder in VS Code (Remote-WSL).
 code .
 ```
-
-| Command | What it does |
-|---|---|
-| `cd ~/projects/HealthCare-APP` | Changes into the project folder. |
-| `git status` | Shows the branch and changed files. |
-| `git remote -v` | Shows the GitHub URL this clone pushes to and fetches from. |
-| `code .` | Opens the current folder in VS Code (Remote-WSL). |
 
 
 **Commands: Build and run one service**
 
 ```bash
+# Changes into the project folder.
 cd ~/projects/HealthCare-APP/healthcare-microservices/doctor-service
+# -B is batch mode (no prompts, clean logs).
 mvn -B clean install
+# Lists the jar that Maven built.
 ls target/*.jar
+# Runs the Spring Boot jar.
 java -jar target/doctor-service-0.0.1-SNAPSHOT.jar
 ```
-
-| Command | What it does |
-|---|---|
-| `cd ~/projects/HealthCare-APP/healthcare-microservices/doctor-service` | Changes into the project folder. |
-| `mvn -B clean install` | `-B` is batch mode (no prompts, clean logs). `clean` deletes `target/`. `install` compiles, runs the tests, packages the jar and installs it locally. |
-| `ls target/*.jar` | Lists the jar that Maven built. |
-| `java -jar target/doctor-service-0.0.1-SNAPSHOT.jar` | Runs the Spring Boot jar. Tomcat starts on port 8080. |
 
 
 **Commands: Build the Docker image**
 
 ```bash
+# -t names and tags the image.
 docker build -t doctor-service:test .
+# Lists local images.
 docker images | grep doctor-service
 ```
-
-| Command | What it does |
-|---|---|
-| `docker build -t doctor-service:test .` | `-t` names and tags the image. `.` is the build context (this folder, with the Dockerfile). |
-| `docker images \| grep doctor-service` | Lists local images. `grep` keeps only the doctor-service line. |
 
 
 **Dockerfile built in this step** (`healthcare-microservices/doctor-service/Dockerfile`)
@@ -442,73 +429,146 @@ ENTRYPOINT ["sh", "-c", "exec java $JAVA_TOOL_OPTIONS -jar /app/app.jar"]
 > - `NO_PUBKEY` on the Docker apt source → key downloaded again, source added again.
 > - `Password authentication is not supported` on push → `git credential-cache exit`, then push with a token.
 
-**Screenshots for step 2: 11, in the order I did the work**
+**Walk-through for step 2: 11 screenshots, each explained**
 
-**2.1 Git push blocked, then fixed** · *Ubuntu terminal*
+#### 2.1 Git push blocked, then fixed
+
+In the Ubuntu terminal: The first push failed: GitHub does not accept an account password. I cleared the cached login with git credential-cache exit and pushed again. It worked.
+
+```bash
+git credential-cache exit
+git push
+```
 
 <img src="assets/screenshots/s02-git-push-blocked-then-fixed.webp" width="92%" alt="Git push blocked, then fixed">
 
-<sub>**Proves:** The first push failed: GitHub does not accept an account password. I cleared the cached login with git credential-cache exit and pushed again. It worked. Highlighted in the picture: `Invalid username or token`, `git credential-cache exit`, `git push`.</sub>
+<sub>Check in the picture: `Invalid username or token`</sub>
 
-**2.2 Push works + tool versions** · *Ubuntu terminal*
+#### 2.2 Push works + tool versions
+
+In the Ubuntu terminal: Push finished (master -> master). Then I checked Ubuntu, Git, Java and Maven versions.
+
+```bash
+git --version
+java -version
+mvn -v
+```
 
 <img src="assets/screenshots/s02-push-works-tool-versions.webp" width="92%" alt="Push works + tool versions">
 
-<sub>**Proves:** Push finished (master -> master). Then I checked Ubuntu, Git, Java and Maven versions. Highlighted in the picture: `master -> master`, `git --version`, `java -version`, `mvn -v`.</sub>
+<sub>Check in the picture: `master -> master`</sub>
 
-**2.3 Start Docker and test it** · *Ubuntu terminal*
+#### 2.3 Start Docker and test it
+
+In the Ubuntu terminal: sudo failed a few times (wrong password typed), then service docker start and docker run hello-world printed 'Hello from Docker!'.
+
+```bash
+sudo service docker start
+docker --version
+docker run hello-world
+```
 
 <img src="assets/screenshots/s02-start-docker-and-test-it.webp" width="92%" alt="Start Docker and test it">
 
-<sub>**Proves:** sudo failed a few times (wrong password typed), then service docker start and docker run hello-world printed 'Hello from Docker!'. Highlighted in the picture: `sudo service docker start`, `docker --version`, `docker run hello-world`, `Hello from Docker`.</sub>
+<sub>Check in the picture: `Hello from Docker`</sub>
 
-**2.4 Git settings and open VS Code** · *Ubuntu terminal*
+#### 2.4 Git settings and open VS Code
+
+In the Ubuntu terminal: git config --global --list shows my name, email and credential helper. Then I went to the project folder, checked git status and ran code . to open VS Code.
+
+```bash
+git config --global --list
+git status
+git remote -v
+code .
+```
 
 <img src="assets/screenshots/s02-git-settings-and-open-vs-code.webp" width="92%" alt="Git settings and open VS Code">
 
-<sub>**Proves:** git config --global --list shows my name, email and credential helper. Then I went to the project folder, checked git status and ran code . to open VS Code. Highlighted in the picture: `git config --global --list`, `git status`, `git remote -v`, `code .`.</sub>
 
-**2.5 VS Code opened in WSL** · *VS Code*
+#### 2.5 VS Code opened in WSL
+
+In VS Code: VS Code Remote-WSL opened the HealthCare-APP folder. In its terminal I started the Maven build for doctor-service.
+
+```bash
+mvn -B clean install
+git remote -v
+```
 
 <img src="assets/screenshots/s02-vs-code-opened-in-wsl.webp" width="92%" alt="VS Code opened in WSL">
 
-<sub>**Proves:** VS Code Remote-WSL opened the HealthCare-APP folder. In its terminal I started the Maven build for doctor-service. Highlighted in the picture: `mvn -B clean install`, `git remote -v`.</sub>
 
-**2.6 Maven build: BUILD SUCCESS** · *VS Code*
+#### 2.6 Maven build: BUILD SUCCESS
+
+In VS Code: mvn -B clean install built doctor-service in 14.804 s. BUILD SUCCESS.
+
+```bash
+mvn -B clean install
+```
 
 <img src="assets/screenshots/s02-maven-build-build-success.webp" width="92%" alt="Maven build: BUILD SUCCESS">
 
-<sub>**Proves:** mvn -B clean install built doctor-service in 14.804 s. BUILD SUCCESS. Highlighted in the picture: `BUILD SUCCESS`, `Total time`, `mvn -B clean install`.</sub>
+<sub>Check in the picture: `BUILD SUCCESS`, `Total time`</sub>
 
-**2.7 Unit tests running** · *VS Code*
+#### 2.7 Unit tests running
+
+In VS Code: Maven ran the Spring Boot test during the build.
+
+```bash
+mvn -B clean install
+```
 
 <img src="assets/screenshots/s02-unit-tests-running.webp" width="92%" alt="Unit tests running">
 
-<sub>**Proves:** Maven ran the Spring Boot test during the build. Highlighted in the picture: `mvn -B clean install`.</sub>
 
-**2.8 Run the jar** · *VS Code*
+#### 2.8 Run the jar
+
+In VS Code: I ran the jar. Spring Boot started Tomcat on port 8080.
+
+```bash
+java -jar target/doctor-service
+```
 
 <img src="assets/screenshots/s02-run-the-jar.webp" width="92%" alt="Run the jar">
 
-<sub>**Proves:** I ran the jar. Spring Boot started Tomcat on port 8080. Highlighted in the picture: `java -jar target/doctor-service`, `Tomcat started on port`, `Started DoctorServiceApplication`.</sub>
+<sub>Check in the picture: `Tomcat started on port`, `Started DoctorServiceApplication`</sub>
 
-**2.9 Check the jar file** · *VS Code*
+#### 2.9 Check the jar file
+
+In VS Code: ls target/*.jar shows doctor-service-0.0.1-SNAPSHOT.jar.
+
+```bash
+ls target/*.jar
+```
 
 <img src="assets/screenshots/s02-check-the-jar-file.webp" width="92%" alt="Check the jar file">
 
-<sub>**Proves:** ls target/*.jar shows doctor-service-0.0.1-SNAPSHOT.jar. Highlighted in the picture: `ls target/*.jar`, `doctor-service-0.0.1-SNAPSHOT.jar`.</sub>
+<sub>Check in the picture: `doctor-service-0.0.1-SNAPSHOT.jar`</sub>
 
-**2.10 Docker build starts** · *VS Code*
+#### 2.10 Docker build starts
+
+In VS Code: docker build -t doctor-service:test . started (multi-stage build, 15 steps).
+
+```bash
+docker build -t doctor-service:test
+docker images 
+```
 
 <img src="assets/screenshots/s02-docker-build-starts.webp" width="92%" alt="Docker build starts">
 
-<sub>**Proves:** docker build -t doctor-service:test . started (multi-stage build, 15 steps). Highlighted in the picture: `docker build -t doctor-service:test`, `docker images `, ` grep doctor-service`.</sub>
+<sub>Check in the picture: ` grep doctor-service`</sub>
 
-**2.11 Docker image ready** · *VS Code*
+#### 2.11 Docker image ready
+
+In VS Code: The image doctor-service:test is listed. Size 416 MB (content 113 MB).
+
+```bash
+docker images 
+```
 
 <img src="assets/screenshots/s02-docker-image-ready.webp" width="92%" alt="Docker image ready">
 
-<sub>**Proves:** The image doctor-service:test is listed. Size 416 MB (content 113 MB). Highlighted in the picture: `docker images `, ` grep doctor-service`, `doctor-services+test`.</sub>
+<sub>Check in the picture: ` grep doctor-service`, `doctor-services+test`</sub>
 
 ---
 
@@ -535,58 +595,70 @@ ENTRYPOINT ["sh", "-c", "exec java $JAVA_TOOL_OPTIONS -jar /app/app.jar"]
 **Commands: Test the Docker Hub login**
 
 ```bash
+# Logs in to Docker Hub.
 docker login -u <docker-hub-user>
+# Removes the stored Docker credentials.
 docker logout
 ```
-
-| Command | What it does |
-|---|---|
-| `docker login -u <docker-hub-user>` | Logs in to Docker Hub. It asks for the access token, hidden while typing. |
-| `docker logout` | Removes the stored Docker credentials. |
 
 
 **Commands: Test the Sonar token without showing it**
 
 ```bash
+# read -s reads input without showing it.
 read -s -p "Paste Sonar token: " SONAR_TOKEN_TEST; echo
+# -s is silent.
 curl -s -u "$SONAR_TOKEN_TEST:" https://sonarcloud.io/api/authentication/validate; echo
+# Asks SonarCloud for my organization, which proves the token can see it.
 curl -s -u "$SONAR_TOKEN_TEST:" "https://sonarcloud.io/api/organizations/search?organizations=jhansi-112"; echo
+# Deletes the token variable from the shell.
 unset SONAR_TOKEN_TEST
 ```
 
-| Command | What it does |
-|---|---|
-| `read -s -p "Paste Sonar token: " SONAR_TOKEN_TEST; echo` | `read -s` reads input without showing it. `-p` prints the prompt. The token goes into a shell variable only. |
-| `curl -s -u "$SONAR_TOKEN_TEST:" https://sonarcloud.io/api/authentication/validate; echo` | `-s` is silent. `-u "token:"` sends the token as basic-auth user with an empty password. The reply `{"valid":true}` proves the token works. |
-| `curl -s -u "$SONAR_TOKEN_TEST:" "https://sonarcloud.io/api/organizations/search?organizations=jhansi-112"; echo` | Asks SonarCloud for my organization, which proves the token can see it. |
-| `unset SONAR_TOKEN_TEST` | Deletes the token variable from the shell. |
 
+**Walk-through for step 3: 4 screenshots, each explained**
 
-**Screenshots for step 3: 4, in the order I did the work**
+#### 3.1 Docker login and Sonar token check
 
-**3.1 Docker login and Sonar token check** · *VS Code*
+In VS Code: docker login -u worked (Login Succeeded), then docker logout. The Sonar token was typed with read -s so it is hidden.
+
+```bash
+docker login -u
+docker logout
+read -s -p
+```
 
 <img src="assets/screenshots/s03-docker-login-and-sonar-token-check.webp" width="92%" alt="Docker login and Sonar token check">
 
-<sub>**Proves:** docker login -u worked (Login Succeeded), then docker logout. The Sonar token was typed with read -s so it is hidden. Highlighted in the picture: `docker login -u`, `Login Succeeded`, `docker logout`, `read -s -p`.</sub>
+<sub>Check in the picture: `Login Succeeded`</sub>
 
-**3.2 Token is valid** · *VS Code*
+#### 3.2 Token is valid
+
+In VS Code: The Sonar check returned {"valid":true} and the organisation key jhansi-112. Then unset removed the test token from the shell.
+
+```bash
+unset SONAR_TOKEN_TEST
+```
 
 <img src="assets/screenshots/s03-token-is-valid.webp" width="92%" alt="Token is valid">
 
-<sub>**Proves:** The Sonar check returned {"valid":true} and the organisation key jhansi-112. Then unset removed the test token from the shell. Highlighted in the picture: `valid`, `jhansi-112`, `unset SONAR_TOKEN_TEST`.</sub>
+<sub>Check in the picture: `valid`, `jhansi-112`</sub>
 
-**3.3 Repository secrets** · *Browser*
+#### 3.3 Repository secrets
+
+In the browser: Three repository secrets exist: DOCKER_PASSWORD, DOCKER_USERNAME, SONAR_TOKEN. Only names are shown, values stay hidden.
 
 <img src="assets/screenshots/s03-repository-secrets.webp" width="92%" alt="Repository secrets">
 
-<sub>**Proves:** Three repository secrets exist: DOCKER_PASSWORD, DOCKER_USERNAME, SONAR_TOKEN. Only names are shown, values stay hidden. Highlighted in the picture: `DOCKER_PASSWORD`, `DOCKER_USERNAME`, `SONAR_TOKEN`.</sub>
+<sub>Check in the picture: `DOCKER_PASSWORD`, `DOCKER_USERNAME`, `SONAR_TOKEN`</sub>
 
-**3.4 Repository variable** · *Browser*
+#### 3.4 Repository variable
+
+In the browser: One repository variable: SONAR_ORGANIZATION = jhansi-112.
 
 <img src="assets/screenshots/s03-repository-variable.webp" width="92%" alt="Repository variable">
 
-<sub>**Proves:** One repository variable: SONAR_ORGANIZATION = jhansi-112. Highlighted in the picture: `SONAR_ORGANIZATION`, `jhansi-112`.</sub>
+<sub>Check in the picture: `SONAR_ORGANIZATION`, `jhansi-112`</sub>
 
 ---
 
@@ -615,37 +687,31 @@ unset SONAR_TOKEN_TEST
 **Commands: Create and check the file**
 
 ```bash
+# Changes into the project folder.
 cd ~/projects/HealthCare-APP
+# Brings the local branch up to date with GitHub.
 git pull
+# Lists the workflow files that already exist.
 ls .github/workflows
+# Creates the empty file.
 touch .github/workflows/healthcare-ci.yml
+# Opens the workflow file in VS Code.
 code .github/workflows/healthcare-ci.yml
+# -n prints line numbers, -E allows a regex.
 grep -nE '^(jobs:|  unit-test:|  sonar:|  docker-build:)' .github/workflows/healthcare-ci.yml
 ```
-
-| Command | What it does |
-|---|---|
-| `cd ~/projects/HealthCare-APP` | Changes into the project folder. |
-| `git pull` | Brings the local branch up to date with GitHub. |
-| `ls .github/workflows` | Lists the workflow files that already exist. |
-| `touch .github/workflows/healthcare-ci.yml` | Creates the empty file. |
-| `code .github/workflows/healthcare-ci.yml` | Opens the workflow file in VS Code. |
-| `grep -nE '^(jobs:\|  unit-test:\|  sonar:\|  docker-build:)' .github/workflows/healthcare-ci.yml` | `-n` prints line numbers, `-E` allows a regex. It confirms the job names exist at the right indent. |
 
 
 **Commands: Commit and push**
 
 ```bash
+# Stages the file for the commit.
 git add .github/workflows/healthcare-ci.yml
+# Creates a commit with the given message.
 git commit -m "Add HealthCare CI workflow (build, test, sonar, docker build)"
+# Sends the commit to GitHub.
 git push
 ```
-
-| Command | What it does |
-|---|---|
-| `git add .github/workflows/healthcare-ci.yml` | Stages the file for the commit. |
-| `git commit -m "Add HealthCare CI workflow (build, test, sonar, docker build)"` | Creates a commit with the given message. |
-| `git push` | Sends the commit to GitHub. For a workflow file, the push starts the run. |
 
 
 **Workflow `.github/workflows/healthcare-ci.yml`: `unit-test` and `sonar` jobs (as in the repo)**
@@ -801,79 +867,112 @@ jobs:
 > - `invalid header value` in Sonar (run #9) → hidden line break in `SONAR_TOKEN`; saved the secret again as one clean line; run #9 then passed in 55 s.
 > - Quality Gate `Not computed` on the first analysis → run #10 showed all 5 Passed.
 
-**Screenshots for step 4: 12, in the order I did the work**
+**Walk-through for step 4: 12 screenshots, each explained**
 
-**4.1 Create healthcare-ci.yml** · *VS Code*
+#### 4.1 Create healthcare-ci.yml
+
+In VS Code: I made the file .github/workflows/healthcare-ci.yml and checked the job names with grep.
+
+```bash
+git add .github/workflows/healthcare-ci.yml
+git commit -m
+```
 
 <img src="assets/screenshots/s04-create-healthcare-ci-yml.webp" width="92%" alt="Create healthcare-ci.yml">
 
-<sub>**Proves:** I made the file .github/workflows/healthcare-ci.yml and checked the job names with grep. Highlighted in the picture: `touch .github/workflows/healthcare-ci.yml`, `git add .github/workflows/healthcare-ci.yml`, `git commit -m`.</sub>
+<sub>Check in the picture: `touch .github/workflows/healthcare-ci.yml`</sub>
 
-**4.2 Commit and push the workflow** · *VS Code*
+#### 4.2 Commit and push the workflow
+
+In VS Code: Commit cce6464 'Add HealthCare CI workflow (build, test, sonar, docker build)' pushed to master.
+
+```bash
+git push
+```
 
 <img src="assets/screenshots/s04-commit-and-push-the-workflow.webp" width="92%" alt="Commit and push the workflow">
 
-<sub>**Proves:** Commit cce6464 'Add HealthCare CI workflow (build, test, sonar, docker build)' pushed to master. Highlighted in the picture: `cce6464`, `git push`, `138 insertions`.</sub>
+<sub>Check in the picture: `cce6464`, `138 insertions`</sub>
 
-**4.3 First workflow run (#9) starts** · *Browser*
+#### 4.3 First workflow run (#9) starts
+
+In the browser: HealthCare CI run #9 started after my push. Unit tests are running for all 5 services.
 
 <img src="assets/screenshots/s04-first-workflow-run-9-starts.webp" width="92%" alt="First workflow run (#9) starts">
 
-<sub>**Proves:** HealthCare CI run #9 started after my push. Unit tests are running for all 5 services. Highlighted in the picture: `HealthCare CI - Jhansi`, `In progress`, `#9`.</sub>
+<sub>Check in the picture: `HealthCare CI - Jhansi`, `In progress`, `#9`</sub>
 
-**4.4 Sonar jobs fail** · *Browser*
+#### 4.4 Sonar jobs fail
+
+In the browser: Unit tests passed. Some Sonar analysis jobs show a red cross.
 
 <img src="assets/screenshots/s04-sonar-jobs-fail.webp" width="92%" alt="Sonar jobs fail">
 
-<sub>**Proves:** Unit tests passed. Some Sonar analysis jobs show a red cross. Highlighted in the picture: `Sonar analysis`, `4/5 jobs completed`.</sub>
+<sub>Check in the picture: `Sonar analysis`, `4/5 jobs completed`</sub>
 
-**4.5 Run #9 = Failure** · *Browser*
+#### 4.5 Run #9 = Failure
+
+In the browser: Final status Failure after 1m 24s. The Sonar matrix failed.
 
 <img src="assets/screenshots/s04-run-9-failure.webp" width="92%" alt="Run #9 = Failure">
 
-<sub>**Proves:** Final status Failure after 1m 24s. The Sonar matrix failed. Highlighted in the picture: `Failure`, `1m 24s`.</sub>
+<sub>Check in the picture: `Failure`, `1m 24s`</sub>
 
-**4.6 Error in the Sonar log** · *Browser*
+#### 4.6 Error in the Sonar log
+
+In the browser: The log shows the scanner stopped with exit code 1.
 
 <img src="assets/screenshots/s04-error-in-the-sonar-log.webp" width="92%" alt="Error in the Sonar log">
 
-<sub>**Proves:** The log shows the scanner stopped with exit code 1. Highlighted in the picture: `Process completed with exit code 1`, `Failed to execute goal`.</sub>
+<sub>Check in the picture: `Process completed with exit code 1`, `Failed to execute goal`</sub>
 
-**4.7 The real cause: invalid header value** · *Browser*
+#### 4.7 The real cause: invalid header value
+
+In the browser: Failed to query JRE metadata: invalid header value. The SONAR_TOKEN secret had a hidden line break at the end.
 
 <img src="assets/screenshots/s04-the-real-cause-invalid-header-value.webp" width="92%" alt="The real cause: invalid header value">
 
-<sub>**Proves:** Failed to query JRE metadata: invalid header value. The SONAR_TOKEN secret had a hidden line break at the end. Highlighted in the picture: `invalid header value`, `Failed to query JRE metadata`.</sub>
+<sub>Check in the picture: `invalid header value`, `Failed to query JRE metadata`</sub>
 
-**4.8 Re-run after fixing the secret** · *Browser*
+#### 4.8 Re-run after fixing the secret
+
+In the browser: I saved the SONAR_TOKEN secret again without the extra line. Re-run all jobs: Success in 55 s.
 
 <img src="assets/screenshots/s04-re-run-after-fixing-the-secret.webp" width="92%" alt="Re-run after fixing the secret">
 
-<sub>**Proves:** I saved the SONAR_TOKEN secret again without the extra line. Re-run all jobs: Success in 55 s. Highlighted in the picture: `Success`, `55s`, `Re-run all jobs`.</sub>
+<sub>Check in the picture: `Success`, `55s`, `Re-run all jobs`</sub>
 
-**4.9 Pipeline graph: all green** · *Browser*
+#### 4.9 Pipeline graph: all green
+
+In the browser: unit-test (5 jobs) -> sonar (5 jobs) -> docker-build (5 jobs). Everything completed.
 
 <img src="assets/screenshots/s04-pipeline-graph-all-green.webp" width="92%" alt="Pipeline graph: all green">
 
-<sub>**Proves:** unit-test (5 jobs) -> sonar (5 jobs) -> docker-build (5 jobs). Everything completed. Highlighted in the picture: `5 jobs completed`.</sub>
+<sub>Check in the picture: `5 jobs completed`</sub>
 
-**4.10 Actions page** · *Browser*
+#### 4.10 Actions page
+
+In the browser: All workflows list. The upstream's workflows are Disabled so only mine runs.
 
 <img src="assets/screenshots/s04-actions-page.webp" width="92%" alt="Actions page">
 
-<sub>**Proves:** All workflows list. The upstream's workflows are Disabled so only mine runs. Highlighted in the picture: `Disabled`, `HealthCare CI`, `Add HealthCare CI workflow`.</sub>
+<sub>Check in the picture: `Disabled`, `HealthCare CI`, `Add HealthCare CI workflow`</sub>
 
-**4.11 SonarCloud: first analysis** · *Browser*
+#### 4.11 SonarCloud: first analysis
+
+In the browser: SonarCloud received the first analysis of all 5 projects. Quality Gate shows Not computed on the first run.
 
 <img src="assets/screenshots/s04-sonarcloud-first-analysis.webp" width="92%" alt="SonarCloud: first analysis">
 
-<sub>**Proves:** SonarCloud received the first analysis of all 5 projects. Quality Gate shows Not computed on the first run. Highlighted in the picture: `Not computed`.</sub>
+<sub>Check in the picture: `Not computed`</sub>
 
-**4.12 SonarCloud: user-service** · *Browser*
+#### 4.12 SonarCloud: user-service
+
+In the browser: SonarCloud shows the issue list for user-service. Quality Gate is not computed yet.
 
 <img src="assets/screenshots/s04-sonarcloud-user-service.webp" width="92%" alt="SonarCloud: user-service">
 
-<sub>**Proves:** SonarCloud shows the issue list for user-service. Quality Gate is not computed yet. Highlighted in the picture: `user-service`, `Not computed`.</sub>
+<sub>Check in the picture: `user-service`, `Not computed`</sub>
 
 ---
 
@@ -901,10 +1000,15 @@ jobs:
 **Commands: Replace docker-build with docker-push**
 
 ```bash
+# Changes into the project folder.
 cd ~/projects/HealthCare-APP
+# Brings the local branch up to date with GitHub.
 git pull
+# Finds the line number of the old docker-build job.
 grep -n '^  docker-build:' .github/workflows/healthcare-ci.yml
+# -i edits in place.
 sed -i '/^  docker-build:/,$d' .github/workflows/healthcare-ci.yml
+# Appends the lines below (up to EOF) to the file.
 cat >> .github/workflows/healthcare-ci.yml <<'EOF'
   docker-push:
     name: Docker push - ${{ matrix.service }}
@@ -951,32 +1055,21 @@ cat >> .github/workflows/healthcare-ci.yml <<'EOF'
 EOF
 ```
 
-| Command | What it does |
-|---|---|
-| `cd ~/projects/HealthCare-APP` | Changes into the project folder. |
-| `git pull` | Brings the local branch up to date with GitHub. |
-| `grep -n '^  docker-build:' .github/workflows/healthcare-ci.yml` | Finds the line number of the old `docker-build` job. |
-| `sed -i '/^  docker-build:/,$d' .github/workflows/healthcare-ci.yml` | `-i` edits in place. It deletes from the `docker-build` line to the end of the file. |
-| `cat >> .github/workflows/healthcare-ci.yml <<'EOF'` | Appends the lines below (up to `EOF`) to the file. The quoted `EOF` stops the shell from expanding `$` and `${{ }}`. |
-
 
 **Commands: Check YAML, commit, push**
 
 ```bash
+# Parses the YAML.
 python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1])); print('YAML OK')" .github/workflows/healthcare-ci.yml
+# Shows changed files in short form.
 git status --short
+# Stages the file for the commit.
 git add .github/workflows/healthcare-ci.yml
+# Creates a commit with the given message.
 git commit -m "Push service images to Docker Hub"
+# Sends the commit to GitHub.
 git push
 ```
-
-| Command | What it does |
-|---|---|
-| `python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1])); print('YAML OK')" .github/workflows/healthcare-ci.yml` | Parses the YAML. It prints `YAML OK` only if the syntax is valid. |
-| `git status --short` | Shows changed files in short form. I check this before every commit. |
-| `git add .github/workflows/healthcare-ci.yml` | Stages the file for the commit. |
-| `git commit -m "Push service images to Docker Hub"` | Creates a commit with the given message. |
-| `git push` | Sends the commit to GitHub. For a workflow file, the push starts the run. |
 
 
 **Workflow `.github/workflows/healthcare-ci.yml`: `docker-push` job (as in the repo)**
@@ -1061,91 +1154,134 @@ git push
 >
 > - Images must never be pushed from a pull request → `if: github.event_name != 'pull_request'` on the job.
 
-**Screenshots for step 5: 14, in the order I did the work**
+**Walk-through for step 5: 14 screenshots, each explained**
 
-**5.1 Add docker-push job** · *VS Code*
+#### 5.1 Add docker-push job
+
+In VS Code: I used grep, sed and cat >> to put the docker-push job in healthcare-ci.yml.
+
+```bash
+grep -n
+sed -i
+cat >> .github/workflows/healthcare-ci.yml
+docker-push
+```
 
 <img src="assets/screenshots/s05-add-docker-push-job.webp" width="92%" alt="Add docker-push job">
 
-<sub>**Proves:** I used grep, sed and cat >> to put the docker-push job in healthcare-ci.yml. Highlighted in the picture: `grep -n`, `sed -i`, `cat >> .github/workflows/healthcare-ci.yml`, `docker-push`.</sub>
 
-**5.2 Check YAML, commit** · *VS Code*
+#### 5.2 Check YAML, commit
+
+In VS Code: grep lists the jobs (unit-test, sonar, docker-push). Python checks the YAML: YAML OK. Then git commit.
+
+```bash
+git commit -m
+git add
+```
 
 <img src="assets/screenshots/s05-check-yaml-commit.webp" width="92%" alt="Check YAML, commit">
 
-<sub>**Proves:** grep lists the jobs (unit-test, sonar, docker-push). Python checks the YAML: YAML OK. Then git commit. Highlighted in the picture: `YAML OK`, `git commit -m`, `yaml.safe_load`, `git add`.</sub>
+<sub>Check in the picture: `YAML OK`, `yaml.safe_load`</sub>
 
-**5.3 Push 40d32ab** · *VS Code*
+#### 5.3 Push 40d32ab
+
+In VS Code: Pushed to master (cce6464..40d32ab).
+
+```bash
+git push
+```
 
 <img src="assets/screenshots/s05-push-40d32ab.webp" width="92%" alt="Push 40d32ab">
 
-<sub>**Proves:** Pushed to master (cce6464..40d32ab). Highlighted in the picture: `40d32ab`, `git push`, `master -> master`.</sub>
+<sub>Check in the picture: `40d32ab`, `master -> master`</sub>
 
-**5.4 Run #10: Push service images to Docker Hub** · *Browser*
+#### 5.4 Run #10: Push service images to Docker Hub
+
+In the browser: After I added the docker-push job and pushed, run #10 started.
 
 <img src="assets/screenshots/s05-run-10-push-service-images-to-docker-hub.webp" width="92%" alt="Run #10: Push service images to Docker Hub">
 
-<sub>**Proves:** After I added the docker-push job and pushed, run #10 started. Highlighted in the picture: `Push service images to Docker Hub`, `In progress`, `#10`.</sub>
+<sub>Check in the picture: `Push service images to Docker Hub`, `In progress`, `#10`</sub>
 
-**5.5 Run #10 in progress** · *Browser*
+#### 5.5 Run #10 in progress
+
+In the browser: unit-test done, sonar running, docker-push waiting for sonar (needs).
 
 <img src="assets/screenshots/s05-run-10-in-progress.webp" width="92%" alt="Run #10 in progress">
 
-<sub>**Proves:** unit-test done, sonar running, docker-push waiting for sonar (needs). Highlighted in the picture: `Waiting for pending jobs`, `4/5 jobs completed`.</sub>
+<sub>Check in the picture: `Waiting for pending jobs`, `4/5 jobs completed`</sub>
 
-**5.6 Run #10 = Success (2m 37s)** · *Browser*
+#### 5.6 Run #10 = Success (2m 37s)
+
+In the browser: All three stages finished. Commit 40d32ab. 5 artifacts.
 
 <img src="assets/screenshots/s05-run-10-success-2m-37s.webp" width="92%" alt="Run #10 = Success (2m 37s)">
 
-<sub>**Proves:** All three stages finished. Commit 40d32ab. 5 artifacts. Highlighted in the picture: `Success`, `2m 37s`, `40d32ab`.</sub>
+<sub>Check in the picture: `Success`, `2m 37s`, `40d32ab`</sub>
 
-**5.7 Two runs, both green** · *Browser*
+#### 5.7 Two runs, both green
+
+In the browser: Run #10 (2m 37s) and run #9 (55 s). Legacy baseline workflows are Disabled.
 
 <img src="assets/screenshots/s05-two-runs-both-green.webp" width="92%" alt="Two runs, both green">
 
-<sub>**Proves:** Run #10 (2m 37s) and run #9 (55 s). Legacy baseline workflows are Disabled. Highlighted in the picture: `2m 37s`, `55s`, `Disabled`.</sub>
+<sub>Check in the picture: `2m 37s`, `55s`, `Disabled`</sub>
 
-**5.8 Docker Hub: 5 new repositories** · *Browser*
+#### 5.8 Docker Hub: 5 new repositories
+
+In the browser: Docker Hub shows healthcare-patient, report, doctor, user and appointment services, pushed 2 minutes ago.
 
 <img src="assets/screenshots/s05-docker-hub-5-new-repositories.webp" width="92%" alt="Docker Hub: 5 new repositories">
 
-<sub>**Proves:** Docker Hub shows healthcare-patient, report, doctor, user and appointment services, pushed 2 minutes ago. Highlighted in the picture: `healthcare-w+-service`.</sub>
+<sub>Check in the picture: `healthcare-w+-service`</sub>
 
-**5.9 Docker Hub: doctor-service** · *Browser*
+#### 5.9 Docker Hub: doctor-service
+
+In the browser: Repository healthcare-doctor-service, size 107.7 MB, tag latest pushed 3 minutes ago.
 
 <img src="assets/screenshots/s05-docker-hub-doctor-service.webp" width="92%" alt="Docker Hub: doctor-service">
 
-<sub>**Proves:** Repository healthcare-doctor-service, size 107.7 MB, tag latest pushed 3 minutes ago. Highlighted in the picture: `healthcare-doctor-service`, `107.7 MB`, `latest`.</sub>
+<sub>Check in the picture: `healthcare-doctor-service`, `107.7 MB`, `latest`</sub>
 
-**5.10 Docker Hub: two tags** · *Browser*
+#### 5.10 Docker Hub: two tags
+
+In the browser: Two tags: latest and the commit-ID tag 40d32abf...
 
 <img src="assets/screenshots/s05-docker-hub-two-tags.webp" width="92%" alt="Docker Hub: two tags">
 
-<sub>**Proves:** Two tags: latest and the commit-ID tag 40d32abf... Highlighted in the picture: `latest`, `40d32abfb2b816603`.</sub>
+<sub>Check in the picture: `latest`, `40d32abfb2b816603`</sub>
 
-**5.11 SonarCloud: Passed (1)** · *Browser*
+#### 5.11 SonarCloud: Passed (1)
+
+In the browser: patient-service and report-service: Quality Gate Passed.
 
 <img src="assets/screenshots/s05-sonarcloud-passed-1.webp" width="92%" alt="SonarCloud: Passed (1)">
 
-<sub>**Proves:** patient-service and report-service: Quality Gate Passed. Highlighted in the picture: `Passed`.</sub>
+<sub>Check in the picture: `Passed`</sub>
 
-**5.12 SonarCloud: Passed (2)** · *Browser*
+#### 5.12 SonarCloud: Passed (2)
+
+In the browser: appointment-service and doctor-service: Passed.
 
 <img src="assets/screenshots/s05-sonarcloud-passed-2.webp" width="92%" alt="SonarCloud: Passed (2)">
 
-<sub>**Proves:** appointment-service and doctor-service: Passed. Highlighted in the picture: `Passed`.</sub>
+<sub>Check in the picture: `Passed`</sub>
 
-**5.13 SonarCloud: all 5 Passed** · *Browser*
+#### 5.13 SonarCloud: all 5 Passed
+
+In the browser: All 5 projects Passed. user-service still shows Security D with 1 issue.
 
 <img src="assets/screenshots/s05-sonarcloud-all-5-passed.webp" width="92%" alt="SonarCloud: all 5 Passed">
 
-<sub>**Proves:** All 5 projects Passed. user-service still shows Security D with 1 issue. Highlighted in the picture: `Passed`, `user-service`.</sub>
+<sub>Check in the picture: `Passed`, `user-service`</sub>
 
-**5.14 The 1 Sonar issue** · *Browser*
+#### 5.14 The 1 Sonar issue
+
+In the browser: SonarCloud lists a review item in SecurityConfig.java. The Quality Gate still passes.
 
 <img src="assets/screenshots/s05-the-1-sonar-issue.webp" width="92%" alt="The 1 Sonar issue">
 
-<sub>**Proves:** SonarCloud lists a review item in SecurityConfig.java. The Quality Gate still passes. Highlighted in the picture: `csrf().disable`, `csrf`, `Make sure disabling Spring Security`.</sub>
+<sub>Check in the picture: `csrf().disable`, `csrf`, `Make sure disabling Spring Security`</sub>
 
 ---
 
@@ -1173,9 +1309,13 @@ git push
 **Commands: Create the path workflow**
 
 ```bash
+# Changes into the project folder.
 cd ~/projects/HealthCare-APP
+# Brings the local branch up to date with GitHub.
 git pull
+# Lists the workflow files that already exist.
 ls .github/workflows
+# Writes the lines below (up to EOF) into a new file.
 cat > .github/workflows/healthcare-path-ci.yml <<'EOF'
 name: HealthCare Path CI - Jhansi
 
@@ -1378,63 +1518,47 @@ jobs:
 EOF
 ```
 
-| Command | What it does |
-|---|---|
-| `cd ~/projects/HealthCare-APP` | Changes into the project folder. |
-| `git pull` | Brings the local branch up to date with GitHub. |
-| `ls .github/workflows` | Lists the workflow files that already exist. |
-| `cat > .github/workflows/healthcare-path-ci.yml <<'EOF'` | Writes the lines below (up to `EOF`) into a new file. The quoted `EOF` stops shell expansion. |
-
 
 **Commands: Check YAML, commit, push**
 
 ```bash
+# Parses the YAML.
 python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1])); print('YAML OK')" .github/workflows/healthcare-path-ci.yml
+# Stages the file for the commit.
 git add .github/workflows/healthcare-path-ci.yml
+# Creates a commit with the given message.
 git commit -m "Add HealthCare path-based CI workflow"
+# Sends the commit to GitHub.
 git push
 ```
-
-| Command | What it does |
-|---|---|
-| `python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1])); print('YAML OK')" .github/workflows/healthcare-path-ci.yml` | Parses the YAML. It prints `YAML OK` only if the syntax is valid. |
-| `git add .github/workflows/healthcare-path-ci.yml` | Stages the file for the commit. |
-| `git commit -m "Add HealthCare path-based CI workflow"` | Creates a commit with the given message. |
-| `git push` | Sends the commit to GitHub. For a workflow file, the push starts the run. |
 
 
 **Commands: Test the path trigger**
 
 ```bash
+# Appends one line to a file inside doctor-service only.
 echo "# path test" >> healthcare-microservices/doctor-service/README.md
+# Stages the file for the commit.
 git add healthcare-microservices/doctor-service/README.md
+# Creates a commit with the given message.
 git commit -m "Test path trigger on doctor-service"
+# Sends the commit to GitHub.
 git push
 ```
-
-| Command | What it does |
-|---|---|
-| `echo "# path test" >> healthcare-microservices/doctor-service/README.md` | Appends one line to a file inside `doctor-service` only. Only that service folder changes. |
-| `git add healthcare-microservices/doctor-service/README.md` | Stages the file for the commit. |
-| `git commit -m "Test path trigger on doctor-service"` | Creates a commit with the given message. |
-| `git push` | Sends the commit to GitHub. For a workflow file, the push starts the run. |
 
 
 **Commands: Make the full CI manual-only**
 
 ```bash
+# Shows which files changed and how many lines, before I commit.
 git diff --stat
+# Stages the file for the commit.
 git add .github/workflows/healthcare-path-ci.yml
+# Creates a commit with the given message.
 git commit -m "Make full CI manual-only; path CI handles pushes"
+# Sends the commit to GitHub.
 git push
 ```
-
-| Command | What it does |
-|---|---|
-| `git diff --stat` | Shows which files changed and how many lines, before I commit. |
-| `git add .github/workflows/healthcare-path-ci.yml` | Stages the file for the commit. |
-| `git commit -m "Make full CI manual-only; path CI handles pushes"` | Creates a commit with the given message. |
-| `git push` | Sends the commit to GitHub. For a workflow file, the push starts the run. |
 
 
 **Workflow `.github/workflows/healthcare-path-ci.yml`: full file** (the file was written by the `cat > ... <<'EOF'` command above)
@@ -1524,157 +1648,237 @@ git push
 > - Every job skipped → `outputs.count` does not exist; counted the list with `jq length`.
 > - Two workflows on one push → disabled the two legacy baseline workflows and made `healthcare-ci.yml` manual-only (commit `180837b`).
 
-**Screenshots for step 6: 25, in the order I did the work**
+**Walk-through for step 6: 25 screenshots, each explained**
 
-**6.1 Write healthcare-path-ci.yml** · *VS Code*
+#### 6.1 Write healthcare-path-ci.yml
+
+In VS Code: cat > .github/workflows/healthcare-path-ci.yml with push paths for the 5 service folders.
+
+```bash
+cat > .github/workflows/healthcare-path-ci.yml
+```
 
 <img src="assets/screenshots/s06-write-healthcare-path-ci-yml.webp" width="92%" alt="Write healthcare-path-ci.yml">
 
-<sub>**Proves:** cat > .github/workflows/healthcare-path-ci.yml with push paths for the 5 service folders. Highlighted in the picture: `cat > .github/workflows/healthcare-path-ci.yml`, `healthcare-microservices/w+-service/**`.</sub>
+<sub>Check in the picture: `healthcare-microservices/w+-service/**`</sub>
 
-**6.2 Check and commit the path workflow** · *VS Code*
+#### 6.2 Check and commit the path workflow
+
+In VS Code: grep jobs, YAML OK, commit eeb880c with 198 insertions.
+
+```bash
+git push
+```
 
 <img src="assets/screenshots/s06-check-and-commit-the-path-workflow.webp" width="92%" alt="Check and commit the path workflow">
 
-<sub>**Proves:** grep jobs, YAML OK, commit eeb880c with 198 insertions. Highlighted in the picture: `YAML OK`, `eeb880c`, `198 insertions`, `git push`.</sub>
+<sub>Check in the picture: `YAML OK`, `eeb880c`, `198 insertions`</sub>
 
-**6.3 Path test commit** · *VS Code*
+#### 6.3 Path test commit
+
+In VS Code: git add / commit / push: 'Test path trigger on doctor-service' (b1dc86d).
+
+```bash
+git commit -m
+git push
+```
 
 <img src="assets/screenshots/s06-path-test-commit.webp" width="92%" alt="Path test commit">
 
-<sub>**Proves:** git add / commit / push: 'Test path trigger on doctor-service' (b1dc86d). Highlighted in the picture: `git commit -m`, `b1dc86d`, `git push`.</sub>
+<sub>Check in the picture: `b1dc86d`</sub>
 
-**6.4 Push, then the Python edit** · *VS Code*
+#### 6.4 Push, then the Python edit
+
+In VS Code: Push eeb880c..b1dc86d. Next a small Python script changes the trigger lines in the file.
+
+```bash
+python3 - <<
+```
 
 <img src="assets/screenshots/s06-push-then-the-python-edit.webp" width="92%" alt="Push, then the Python edit">
 
-<sub>**Proves:** Push eeb880c..b1dc86d. Next a small Python script changes the trigger lines in the file. Highlighted in the picture: `b1dc86d`, `python3 - <<`.</sub>
+<sub>Check in the picture: `b1dc86d`</sub>
 
-**6.5 Path CI run #4 queued** · *Browser*
+#### 6.5 Path CI run #4 queued
+
+In the browser: Commit eeb880c queued. detect-changes decides which services to build.
 
 <img src="assets/screenshots/s06-path-ci-run-4-queued.webp" width="92%" alt="Path CI run #4 queued">
 
-<sub>**Proves:** Commit eeb880c queued. detect-changes decides which services to build. Highlighted in the picture: `Queued`, `eeb880c`, `Detect changed services`.</sub>
+<sub>Check in the picture: `Queued`, `eeb880c`, `Detect changed services`</sub>
 
-**6.6 Path CI run #4 starts** · *Browser*
+#### 6.6 Path CI run #4 starts
+
+In the browser: 'HealthCare Path CI' started with detect-changes first, then unit tests per service.
 
 <img src="assets/screenshots/s06-path-ci-run-4-starts.webp" width="92%" alt="Path CI run #4 starts">
 
-<sub>**Proves:** 'HealthCare Path CI' started with detect-changes first, then unit tests per service. Highlighted in the picture: `Detect changed services`, `In progress`, `path-based CI workflow`.</sub>
+<sub>Check in the picture: `Detect changed services`, `In progress`, `path-based CI workflow`</sub>
 
-**6.7 Path CI run #4 = Success (2m 23s)** · *Browser*
+#### 6.7 Path CI run #4 = Success (2m 23s)
+
+In the browser: All services were built this time because the path workflow lists its own file as a trigger.
 
 <img src="assets/screenshots/s06-path-ci-run-4-success-2m-23s.webp" width="92%" alt="Path CI run #4 = Success (2m 23s)">
 
-<sub>**Proves:** All services were built this time because the path workflow lists its own file as a trigger. Highlighted in the picture: `Success`, `2m 23s`, `Detect changed services`.</sub>
+<sub>Check in the picture: `Success`, `2m 23s`, `Detect changed services`</sub>
 
-**6.8 Docker Hub: appointment-service** · *Browser*
+#### 6.8 Docker Hub: appointment-service
+
+In the browser: Tags: latest. Pushed 2 minutes ago.
 
 <img src="assets/screenshots/s06-docker-hub-appointment-service.webp" width="92%" alt="Docker Hub: appointment-service">
 
-<sub>**Proves:** Tags: latest. Pushed 2 minutes ago. Highlighted in the picture: `healthcare-appointment-service`, `latest`.</sub>
+<sub>Check in the picture: `healthcare-appointment-service`, `latest`</sub>
 
-**6.9 Docker Hub: 3 tags** · *Browser*
+#### 6.9 Docker Hub: 3 tags
+
+In the browser: latest, eeb880c... and 40d32abf... (SHA tags).
 
 <img src="assets/screenshots/s06-docker-hub-3-tags.webp" width="92%" alt="Docker Hub: 3 tags">
 
-<sub>**Proves:** latest, eeb880c... and 40d32abf... (SHA tags). Highlighted in the picture: `latest`, `eeb880c`, `40d32abf`.</sub>
+<sub>Check in the picture: `latest`, `eeb880c`, `40d32abf`</sub>
 
-**6.10 Duplicate runs problem** · *Browser*
+#### 6.10 Duplicate runs problem
+
+In the browser: Two runs for the same commit (HealthCare CI #12 and Path CI #5). Both workflows were running on every push.
 
 <img src="assets/screenshots/s06-duplicate-runs-problem.webp" width="92%" alt="Duplicate runs problem">
 
-<sub>**Proves:** Two runs for the same commit (HealthCare CI #12 and Path CI #5). Both workflows were running on every push. Highlighted in the picture: `Test path trigger on doctor-service`, `#12`, `#5`.</sub>
+<sub>Check in the picture: `Test path trigger on doctor-service`, `#12`, `#5`</sub>
 
-**6.11 Path trigger: only doctor-service** · *Browser*
+#### 6.11 Path trigger: only doctor-service
+
+In the browser: I changed only doctor-service. The jobs list shows doctor-service only.
 
 <img src="assets/screenshots/s06-path-trigger-only-doctor-service.webp" width="92%" alt="Path trigger: only doctor-service">
 
-<sub>**Proves:** I changed only doctor-service. The jobs list shows doctor-service only. Highlighted in the picture: `doctor-service`, `Detect changed services`.</sub>
+<sub>Check in the picture: `doctor-service`, `Detect changed services`</sub>
 
-**6.12 Path run #5 = Success (2m 48s)** · *Browser*
+#### 6.12 Path run #5 = Success (2m 48s)
+
+In the browser: Only doctor-service was built, tested, scanned and pushed.
 
 <img src="assets/screenshots/s06-path-run-5-success-2m-48s.webp" width="92%" alt="Path run #5 = Success (2m 48s)">
 
-<sub>**Proves:** Only doctor-service was built, tested, scanned and pushed. Highlighted in the picture: `Success`, `2m 48s`, `doctor-service`.</sub>
+<sub>Check in the picture: `Success`, `2m 48s`, `doctor-service`</sub>
 
-**6.13 Docker Hub: doctor-service, 4 tags** · *Browser*
+#### 6.13 Docker Hub: doctor-service, 4 tags
+
+In the browser: Repository size 182 MB. 4 tags.
 
 <img src="assets/screenshots/s06-docker-hub-doctor-service-4-tags.webp" width="92%" alt="Docker Hub: doctor-service, 4 tags">
 
-<sub>**Proves:** Repository size 182 MB. 4 tags. Highlighted in the picture: `4 tag`, `182 MB`.</sub>
+<sub>Check in the picture: `4 tag`, `182 MB`</sub>
 
-**6.14 Docker Hub tag list** · *Browser*
+#### 6.14 Docker Hub tag list
+
+In the browser: latest, b1dc86d..., eeb880c..., 40d32abf...
 
 <img src="assets/screenshots/s06-docker-hub-tag-list.webp" width="92%" alt="Docker Hub tag list">
 
-<sub>**Proves:** latest, b1dc86d..., eeb880c..., 40d32abf... Highlighted in the picture: `latest`, `b1dc86d`, `eeb880c`, `40d32abf`.</sub>
+<sub>Check in the picture: `latest`, `b1dc86d`, `eeb880c`, `40d32abf`</sub>
 
-**6.15 Actions list: both success** · *Browser*
+#### 6.15 Actions list: both success
+
+In the browser: 6 workflow runs, the latest two are green.
 
 <img src="assets/screenshots/s06-actions-list-both-success.webp" width="92%" alt="Actions list: both success">
 
-<sub>**Proves:** 6 workflow runs, the latest two are green. Highlighted in the picture: `2m 48s`, `Test path trigger on doctor-service`.</sub>
+<sub>Check in the picture: `2m 48s`, `Test path trigger on doctor-service`</sub>
 
-**6.16 Python script: CHANGED** · *VS Code*
+#### 6.16 Python script: CHANGED
+
+In VS Code: The script replaces the 'on:' block in healthcare-path-ci.yml. It printed CHANGED.
+
+```bash
+python3
+```
 
 <img src="assets/screenshots/s06-python-script-changed.webp" width="92%" alt="Python script: CHANGED">
 
-<sub>**Proves:** The script replaces the 'on:' block in healthcare-path-ci.yml. It printed CHANGED. Highlighted in the picture: `CHANGED`, `python3`.</sub>
+<sub>Check in the picture: `CHANGED`</sub>
 
-**6.17 Make the full CI manual-only** · *VS Code*
+#### 6.17 Make the full CI manual-only
+
+In VS Code: git diff --stat, then commit 180837b 'Make full CI manual-only; path CI handles pushes'.
+
+```bash
+git diff --stat
+git commit -m
+```
 
 <img src="assets/screenshots/s06-make-the-full-ci-manual-only.webp" width="92%" alt="Make the full CI manual-only">
 
-<sub>**Proves:** git diff --stat, then commit 180837b 'Make full CI manual-only; path CI handles pushes'. Highlighted in the picture: `git diff --stat`, `180837b`, `git commit -m`.</sub>
+<sub>Check in the picture: `180837b`</sub>
 
-**6.18 Push 180837b** · *VS Code*
+#### 6.18 Push 180837b
+
+In VS Code: Pushed 180837b..4a057b7. This ended the duplicate runs.
+
+```bash
+git push
+```
 
 <img src="assets/screenshots/s06-push-180837b.webp" width="92%" alt="Push 180837b">
 
-<sub>**Proves:** Pushed 180837b..4a057b7. This ended the duplicate runs. Highlighted in the picture: `180837b`, `4a057b7`, `git push`.</sub>
+<sub>Check in the picture: `180837b`, `4a057b7`</sub>
 
-**6.19 Run #6 queued** · *Browser*
+#### 6.19 Run #6 queued
+
+In the browser: Run #6 'Test path trigger on doctor-service' for commit 4a057b7. Only the Path CI ran this time.
 
 <img src="assets/screenshots/s06-run-6-queued.webp" width="92%" alt="Run #6 queued">
 
-<sub>**Proves:** Run #6 'Test path trigger on doctor-service' for commit 4a057b7. Only the Path CI ran this time. Highlighted in the picture: `Queued`, `4a057b7`, `#6`.</sub>
+<sub>Check in the picture: `Queued`, `4a057b7`, `#6`</sub>
 
-**6.20 Run #6 in progress** · *Browser*
+#### 6.20 Run #6 in progress
+
+In the browser: detect-changes done, unit test and sonar for doctor-service.
 
 <img src="assets/screenshots/s06-run-6-in-progress.webp" width="92%" alt="Run #6 in progress">
 
-<sub>**Proves:** detect-changes done, unit test and sonar for doctor-service. Highlighted in the picture: `In progress`, `Detect changed services`.</sub>
+<sub>Check in the picture: `In progress`, `Detect changed services`</sub>
 
-**6.21 Run #6: Docker push running** · *Browser*
+#### 6.21 Run #6: Docker push running
+
+In the browser: docker push for doctor-service is the last job.
 
 <img src="assets/screenshots/s06-run-6-docker-push-running.webp" width="92%" alt="Run #6: Docker push running">
 
-<sub>**Proves:** docker push for doctor-service is the last job. Highlighted in the picture: `Docker push - doctor-service`, `In progress`.</sub>
+<sub>Check in the picture: `Docker push - doctor-service`, `In progress`</sub>
 
-**6.22 Run #6 = Success (2m 33s)** · *Browser*
+#### 6.22 Run #6 = Success (2m 33s)
+
+In the browser: The duplicate runs are gone. One workflow, one run.
 
 <img src="assets/screenshots/s06-run-6-success-2m-33s.webp" width="92%" alt="Run #6 = Success (2m 33s)">
 
-<sub>**Proves:** The duplicate runs are gone. One workflow, one run. Highlighted in the picture: `Success`, `2m 33s`, `4a057b7`.</sub>
+<sub>Check in the picture: `Success`, `2m 33s`, `4a057b7`</sub>
 
-**6.23 Docker Hub: 5 tags, 200.6 MB** · *Browser*
+#### 6.23 Docker Hub: 5 tags, 200.6 MB
+
+In the browser: doctor-service now has 5 tags. Size 200.6 MB.
 
 <img src="assets/screenshots/s06-docker-hub-5-tags-200-6-mb.webp" width="92%" alt="Docker Hub: 5 tags, 200.6 MB">
 
-<sub>**Proves:** doctor-service now has 5 tags. Size 200.6 MB. Highlighted in the picture: `200.6 MB`, `5 tag`.</sub>
+<sub>Check in the picture: `200.6 MB`, `5 tag`</sub>
 
-**6.24 Docker Hub: tag with 4a057b76** · *Browser*
+#### 6.24 Docker Hub: tag with 4a057b76
+
+In the browser: New tag 4a057b76... on top of latest.
 
 <img src="assets/screenshots/s06-docker-hub-tag-with-4a057b76.webp" width="92%" alt="Docker Hub: tag with 4a057b76">
 
-<sub>**Proves:** New tag 4a057b76... on top of latest. Highlighted in the picture: `4a057b76`, `4a057b7`, `latest`.</sub>
+<sub>Check in the picture: `4a057b76`, `4a057b7`, `latest`</sub>
 
-**6.25 SonarCloud: doctor-service re-scanned** · *Browser*
+#### 6.25 SonarCloud: doctor-service re-scanned
+
+In the browser: doctor-service was analysed again (15:32 run). Passed.
 
 <img src="assets/screenshots/s06-sonarcloud-doctor-service-re-scanned.webp" width="92%" alt="SonarCloud: doctor-service re-scanned">
 
-<sub>**Proves:** doctor-service was analysed again (15:32 run). Passed. Highlighted in the picture: `doctor-service`, `Passed`.</sub>
+<sub>Check in the picture: `doctor-service`, `Passed`</sub>
 
 ---
 
@@ -1705,94 +1909,78 @@ git push
 **Commands: Install tools on EC2**
 
 ```bash
+# Prints the version.
 java -version
+# Prints the version.
 mvn -v
+# Installs the Java 17 JDK and Maven.
 sudo apt install -y git curl unzip openjdk-17-jdk maven
+# Installs the Docker engine and the Buildx plugin.
 sudo apt install -y docker.io docker-buildx
+# enable starts Docker at every boot.
 sudo systemctl enable --now docker
 ```
-
-| Command | What it does |
-|---|---|
-| `java -version` | Prints the version. A version line proves the tool is installed and on the PATH. |
-| `mvn -v` | Prints the version. A version line proves the tool is installed and on the PATH. |
-| `sudo apt install -y git curl unzip openjdk-17-jdk maven` | Installs the Java 17 JDK and Maven. These build the services. |
-| `sudo apt install -y docker.io docker-buildx` | Installs the Docker engine and the Buildx plugin. |
-| `sudo systemctl enable --now docker` | `enable` starts Docker at every boot. `--now` also starts it right away. |
 
 
 **Commands: Let the ubuntu user run Docker**
 
 ```bash
+# Runs a tiny test container.
 docker run hello-world      # permission denied
+# -G docker sets the group, -a appends so other groups stay.
 sudo usermod -aG docker ubuntu
+# Logs out so the new group membership is loaded at the next login.
 exit                          # log out, log in again
+# Runs a tiny test container.
 docker run hello-world      # works
 ```
-
-| Command | What it does |
-|---|---|
-| `docker run hello-world      # permission denied` | Runs a tiny test container. It proves the daemon, the image pull and the container start all work. |
-| `sudo usermod -aG docker ubuntu` | `-G docker` sets the group, `-a` appends so other groups stay. Lets the `ubuntu` user run Docker without sudo. |
-| `exit                          # log out, log in again` | Logs out so the new group membership is loaded at the next login. |
-| `docker run hello-world      # works` | Runs a tiny test container. It proves the daemon, the image pull and the container start all work. |
 
 
 **Commands: Download the runner**
 
 ```bash
+# Creates the runner folder (-p ignores it if it exists) and enters it.
 mkdir -p ~/actions-runner && cd ~/actions-runner
+# Reads the latest runner version from the GitHub API.
 VER=$(curl -s https://api.github.com/repos/actions/runner/releases/latest | grep '"tag_name"' | cut -d '"' -f4 | tr -d v)
+# Prints the version number to check it.
 echo $VER
+# -o saves to a file.
 curl -o runner.tar.gz -L https://github.com/actions/runner/releases/download/v$VER/actions-runner-linux-x64-$VER.tar.gz
+# x extract, z gzip, f file.
 tar xzf runner.tar.gz
+# Lists the unpacked runner files.
 ls
 ```
-
-| Command | What it does |
-|---|---|
-| `mkdir -p ~/actions-runner && cd ~/actions-runner` | Creates the runner folder (`-p` ignores it if it exists) and enters it. |
-| `VER=$(curl -s https://api.github.com/repos/actions/runner/releases/latest \| grep '"tag_name"' \| cut -d '"' -f4 \| tr -d v)` | Reads the latest runner version from the GitHub API. `grep` finds the tag line, `cut -d '"' -f4` takes the 4th quoted field, `tr -d v` removes the leading `v`. |
-| `echo $VER` | Prints the version number to check it. |
-| `curl -o runner.tar.gz -L https://github.com/actions/runner/releases/download/v$VER/actions-runner-linux-x64-$VER.tar.gz` | `-o` saves to a file. `-L` follows redirects. Downloads the runner package. |
-| `tar xzf runner.tar.gz` | `x` extract, `z` gzip, `f` file. Unpacks the runner. |
-| `ls` | Lists the unpacked runner files. |
 
 
 **Commands: Register and start as a service**
 
 ```bash
+# Registers this server as a runner for the repo.
 ./config.sh --url https://github.com/Jhansi-112/HealthCare-APP --token <registration-token-from-GitHub>
 # runner name: ec2-java-build    label: java-build
+# Installs the runner as a systemd service.
 sudo ./svc.sh install
+# Starts the runner service.
 sudo ./svc.sh start
+# Shows that the service is active.
 sudo ./svc.sh status
 ```
-
-| Command | What it does |
-|---|---|
-| `./config.sh --url https://github.com/Jhansi-112/HealthCare-APP --token <registration-token-from-GitHub>` | Registers this server as a runner for the repo. The one-time token comes from the GitHub "Add new self-hosted runner" page and is never saved or shared. |
-| `# runner name: ec2-java-build    label: java-build` | Answers given at the prompts: runner name `ec2-java-build`, label `java-build`. |
-| `sudo ./svc.sh install` | Installs the runner as a systemd service. |
-| `sudo ./svc.sh start` | Starts the runner service. |
-| `sudo ./svc.sh status` | Shows that the service is active. |
 
 
 **Commands: Workflow file: commit and push**
 
 ```bash
+# Parses the YAML.
 python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1])); print('YAML OK')" .github/workflows/healthcare-selfhosted-ci.yml
+# Stages the file for the commit.
 git add .github/workflows/healthcare-selfhosted-ci.yml
+# Creates a commit with the given message.
 git commit -m "Add manual workflow that runs on the self-hosted EC2 runner"
+# Sends the commit to GitHub.
 git push
 ```
-
-| Command | What it does |
-|---|---|
-| `python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1])); print('YAML OK')" .github/workflows/healthcare-selfhosted-ci.yml` | Parses the YAML. It prints `YAML OK` only if the syntax is valid. |
-| `git add .github/workflows/healthcare-selfhosted-ci.yml` | Stages the file for the commit. |
-| `git commit -m "Add manual workflow that runs on the self-hosted EC2 runner"` | Creates a commit with the given message. |
-| `git push` | Sends the commit to GitHub. For a workflow file, the push starts the run. |
 
 
 **Workflow `.github/workflows/healthcare-selfhosted-ci.yml`: full file**
@@ -1873,127 +2061,212 @@ jobs:
 > - `docker` permission denied → `usermod -aG docker ubuntu`, log in again.
 > - `No space left on device` → grew the disk from 8 to 20 GiB with `growpart` and `resize2fs`.
 
-**Screenshots for step 7: 20, in the order I did the work**
+**Walk-through for step 7: 20 screenshots, each explained**
 
-**7.1 EC2 instance running** · *Browser*
+#### 7.1 EC2 instance running
+
+In the browser: t3.micro instance 'github-runner-java' is Running. Account number and public IP are hidden.
 
 <img src="assets/screenshots/s07-ec2-instance-running.webp" width="92%" alt="EC2 instance running">
 
-<sub>**Proves:** t3.micro instance 'github-runner-java' is Running. Account number and public IP are hidden. Highlighted in the picture: `github-runner-java`, `t3.micro`.</sub>
+<sub>Check in the picture: `github-runner-java`, `t3.micro`</sub>
 
-**7.2 java and mvn not found** · *Ubuntu terminal*
+#### 7.2 java and mvn not found
+
+In the Ubuntu terminal: java and mvn were missing, so I installed git, curl, unzip, OpenJDK 17 and Maven with apt.
+
+```bash
+java -version
+mvn -v
+sudo apt install -y git curl unzip openjdk-17-jdk maven
+```
 
 <img src="assets/screenshots/s07-java-and-mvn-not-found.webp" width="92%" alt="java and mvn not found">
 
-<sub>**Proves:** java and mvn were missing, so I installed git, curl, unzip, OpenJDK 17 and Maven with apt. Highlighted in the picture: `java -version`, `mvn -v`, `sudo apt install -y git curl unzip openjdk-17-jdk maven`, `not found`.</sub>
+<sub>Check in the picture: `not found`</sub>
 
-**7.3 Java, Maven, Docker install** · *Ubuntu terminal*
+#### 7.3 Java, Maven, Docker install
+
+In the Ubuntu terminal: Java 17.0.20.1 and Maven 3.8.7 found. Then sudo apt install -y docker.io docker-buildx.
+
+```bash
+java -version
+mvn -v
+sudo apt install -y docker.io docker-buildx
+```
 
 <img src="assets/screenshots/s07-java-maven-docker-install.webp" width="92%" alt="Java, Maven, Docker install">
 
-<sub>**Proves:** Java 17.0.20.1 and Maven 3.8.7 found. Then sudo apt install -y docker.io docker-buildx. Highlighted in the picture: `java -version`, `mvn -v`, `sudo apt install -y docker.io docker-buildx`, `17.0.20.1`, `3.8.7`.</sub>
+<sub>Check in the picture: `17.0.20.1`, `3.8.7`</sub>
 
-**7.4 Docker permission denied** · *Ubuntu terminal*
+#### 7.4 Docker permission denied
+
+In the Ubuntu terminal: docker run hello-world gave 'permission denied'. I added the user to the docker group with usermod, logged out and in again.
+
+```bash
+sudo usermod -aG docker ubuntu
+docker run hello-world
+sudo systemctl enable --now docker
+```
 
 <img src="assets/screenshots/s07-docker-permission-denied.webp" width="92%" alt="Docker permission denied">
 
-<sub>**Proves:** docker run hello-world gave 'permission denied'. I added the user to the docker group with usermod, logged out and in again. Highlighted in the picture: `permission denied`, `sudo usermod -aG docker ubuntu`, `docker run hello-world`, `sudo systemctl enable --now docker`.</sub>
+<sub>Check in the picture: `permission denied`</sub>
 
-**7.5 Docker works for ubuntu user** · *Ubuntu terminal*
+#### 7.5 Docker works for ubuntu user
+
+In the Ubuntu terminal: docker run hello-world pulled the image and printed Hello from Docker!.
+
+```bash
+docker run hello-world
+```
 
 <img src="assets/screenshots/s07-docker-works-for-ubuntu-user.webp" width="92%" alt="Docker works for ubuntu user">
 
-<sub>**Proves:** docker run hello-world pulled the image and printed Hello from Docker!. Highlighted in the picture: `docker run hello-world`, `Hello from Docker`.</sub>
+<sub>Check in the picture: `Hello from Docker`</sub>
 
-**7.6 Fork pull request approval** · *Browser*
+#### 7.6 Fork pull request approval
+
+In the browser: Settings > Actions: 'Require approval for all external contributors' is selected. This protects the self-hosted runner.
 
 <img src="assets/screenshots/s07-fork-pull-request-approval.webp" width="92%" alt="Fork pull request approval">
 
-<sub>**Proves:** Settings > Actions: 'Require approval for all external contributors' is selected. This protects the self-hosted runner. Highlighted in the picture: `Require approval for all external contributors`.</sub>
+<sub>Check in the picture: `Require approval for all external contributors`</sub>
 
-**7.7 New self-hosted runner page** · *Browser*
+#### 7.7 New self-hosted runner page
+
+In the browser: GitHub warns that self-hosted runners on public repos are not recommended. I chose Linux / x64.
 
 <img src="assets/screenshots/s07-new-self-hosted-runner-page.webp" width="92%" alt="New self-hosted runner page">
 
-<sub>**Proves:** GitHub warns that self-hosted runners on public repos are not recommended. I chose Linux / x64. Highlighted in the picture: `Using self-hosted runners in public repositories is not recommended`, `Linux`.</sub>
+<sub>Check in the picture: `Using self-hosted runners in public repositories is not recommended`, `Linux`</sub>
 
-**7.8 Download the runner** · *Ubuntu terminal*
+#### 7.8 Download the runner
+
+In the Ubuntu terminal: mkdir actions-runner, curl the runner package (version 2.338.2), tar xzf, ls shows config.sh and run.sh.
+
+```bash
+mkdir -p ~/actions-runner
+curl -o runner.tar.gz
+tar xzf runner.tar.gz
+```
 
 <img src="assets/screenshots/s07-download-the-runner.webp" width="92%" alt="Download the runner">
 
-<sub>**Proves:** mkdir actions-runner, curl the runner package (version 2.338.2), tar xzf, ls shows config.sh and run.sh. Highlighted in the picture: `mkdir -p ~/actions-runner`, `curl -o runner.tar.gz`, `tar xzf runner.tar.gz`, `2.338.2`.</sub>
+<sub>Check in the picture: `2.338.2`</sub>
 
-**7.9 Register the runner** · *Ubuntu terminal*
+#### 7.9 Register the runner
+
+In the Ubuntu terminal: config.sh asked for the runner name (ec2-java-build) and label (java-build). Runner added, settings saved.
+
+```bash
+java-build
+```
 
 <img src="assets/screenshots/s07-register-the-runner.webp" width="92%" alt="Register the runner">
 
-<sub>**Proves:** config.sh asked for the runner name (ec2-java-build) and label (java-build). Runner added, settings saved. Highlighted in the picture: `ec2-java-build`, `java-build`, `Runner successfully added`, `Settings Saved`.</sub>
+<sub>Check in the picture: `ec2-java-build`, `Runner successfully added`, `Settings Saved`</sub>
 
-**7.10 Runner service is running** · *Ubuntu terminal*
+#### 7.10 Runner service is running
+
+In the Ubuntu terminal: svc.sh status: active (running). The runner connected to GitHub and listens for jobs (version 2.338.2).
 
 <img src="assets/screenshots/s07-runner-service-is-running.webp" width="92%" alt="Runner service is running">
 
-<sub>**Proves:** svc.sh status: active (running). The runner connected to GitHub and listens for jobs (version 2.338.2). Highlighted in the picture: `active (running)`, `svc.sh status`, `Listening for Jobs`, `Connected to GitHub`.</sub>
+<sub>Check in the picture: `active (running)`, `svc.sh status`, `Listening for Jobs`, `Connected to GitHub`</sub>
 
-**7.11 Runner is Idle** · *Browser*
+#### 7.11 Runner is Idle
+
+In the browser: Runners page: ec2-java-build, labels self-hosted Linux X64 java-build, status Idle.
+
+```bash
+java-build
+```
 
 <img src="assets/screenshots/s07-runner-is-idle.webp" width="92%" alt="Runner is Idle">
 
-<sub>**Proves:** Runners page: ec2-java-build, labels self-hosted Linux X64 java-build, status Idle. Highlighted in the picture: `ec2-java-build`, `Idle`, `java-build`.</sub>
+<sub>Check in the picture: `ec2-java-build`, `Idle`</sub>
 
-**7.12 Write the self-hosted workflow** · *VS Code*
+#### 7.12 Write the self-hosted workflow
+
+In VS Code: cat > .github/workflows/healthcare-selfhosted-ci.yml with runs-on: [self-hosted, linux, java-build].
+
+```bash
+cat > .github/workflows/healthcare-selfhosted-ci.yml
+java-build
+```
 
 <img src="assets/screenshots/s07-write-the-self-hosted-workflow.webp" width="92%" alt="Write the self-hosted workflow">
 
-<sub>**Proves:** cat > .github/workflows/healthcare-selfhosted-ci.yml with runs-on: [self-hosted, linux, java-build]. Highlighted in the picture: `cat > .github/workflows/healthcare-selfhosted-ci.yml`, `runs-on`, `java-build`.</sub>
+<sub>Check in the picture: `runs-on`</sub>
 
-**7.13 Commit ac65b24 and push** · *VS Code*
+#### 7.13 Commit ac65b24 and push
+
+In VS Code: YAML OK, commit ac65b24 'Add manual workflow that runs on the self-hosted EC2 runner' (37 insertions). Pushed 4a057b7..ac65b24.
+
+```bash
+git push
+```
 
 <img src="assets/screenshots/s07-commit-ac65b24-and-push.webp" width="92%" alt="Commit ac65b24 and push">
 
-<sub>**Proves:** YAML OK, commit ac65b24 'Add manual workflow that runs on the self-hosted EC2 runner' (37 insertions). Pushed 4a057b7..ac65b24. Highlighted in the picture: `YAML OK`, `ac65b24`, `37 insertions`, `git push`.</sub>
+<sub>Check in the picture: `YAML OK`, `ac65b24`, `37 insertions`</sub>
 
-**7.14 Run #1 queued on EC2** · *Browser*
+#### 7.14 Run #1 queued on EC2
+
+In the browser: HealthCare Self-Hosted CI run #1 started manually. Job: Build and test on EC2 runner.
 
 <img src="assets/screenshots/s07-run-1-queued-on-ec2.webp" width="92%" alt="Run #1 queued on EC2">
 
-<sub>**Proves:** HealthCare Self-Hosted CI run #1 started manually. Job: Build and test on EC2 runner. Highlighted in the picture: `Queued`, `ac65b24`, `Build and test on EC2 runner`.</sub>
+<sub>Check in the picture: `Queued`, `ac65b24`, `Build and test on EC2 runner`</sub>
 
-**7.15 Runner busy** · *Browser*
+#### 7.15 Runner busy
+
+In the browser: On the runner page the Active Job shows the workflow running on ec2-java-build.
 
 <img src="assets/screenshots/s07-runner-busy.webp" width="92%" alt="Runner busy">
 
-<sub>**Proves:** On the runner page the Active Job shows the workflow running on ec2-java-build. Highlighted in the picture: `In progress`, `Build and test on EC2 runner`, `Active Job`.</sub>
+<sub>Check in the picture: `In progress`, `Build and test on EC2 runner`, `Active Job`</sub>
 
-**7.16 Runner job done (29 s)** · *Browser*
+#### 7.16 Runner job done (29 s)
+
+In the browser: The job on the runner finished in 29 s.
 
 <img src="assets/screenshots/s07-runner-job-done-29-s.webp" width="92%" alt="Runner job done (29 s)">
 
-<sub>**Proves:** The job on the runner finished in 29 s. Highlighted in the picture: `29s`, `Build and test on EC2 runner`.</sub>
+<sub>Check in the picture: `29s`, `Build and test on EC2 runner`</sub>
 
-**7.17 Run #1 = Success (1m 33s)** · *Browser*
+#### 7.17 Run #1 = Success (1m 33s)
+
+In the browser: Latest attempt #2 passed. The first attempt had failed with 'No space left on device', so I made the disk bigger (8 to 20 GiB).
 
 <img src="assets/screenshots/s07-run-1-success-1m-33s.webp" width="92%" alt="Run #1 = Success (1m 33s)">
 
-<sub>**Proves:** Latest attempt #2 passed. The first attempt had failed with 'No space left on device', so I made the disk bigger (8 to 20 GiB). Highlighted in the picture: `Success`, `1m 33s`, `Latest #2`.</sub>
+<sub>Check in the picture: `Success`, `1m 33s`, `Latest #2`</sub>
 
-**7.18 Workflow page** · *Browser*
+#### 7.18 Workflow page
+
+In the browser: One run of 'HealthCare Self-Hosted CI - Jhansi', 1m 33s. The Run workflow button is for starting it by hand.
 
 <img src="assets/screenshots/s07-workflow-page.webp" width="92%" alt="Workflow page">
 
-<sub>**Proves:** One run of 'HealthCare Self-Hosted CI - Jhansi', 1m 33s. The Run workflow button is for starting it by hand. Highlighted in the picture: `Run workflow`, `1m 33s`.</sub>
+<sub>Check in the picture: `Run workflow`, `1m 33s`</sub>
 
-**7.19 Run #2 = Success (35 s)** · *Browser*
+#### 7.19 Run #2 = Success (35 s)
+
+In the browser: The second run took 35 s.
 
 <img src="assets/screenshots/s07-run-2-success-35-s.webp" width="92%" alt="Run #2 = Success (35 s)">
 
-<sub>**Proves:** The second run took 35 s. Highlighted in the picture: `Success`, `35s`.</sub>
+<sub>Check in the picture: `Success`, `35s`</sub>
 
-**7.20 Runner Offline** · *Browser*
+#### 7.20 Runner Offline
+
+In the browser: At the end the runner shows Offline, because the EC2 machine is not running.
 
 <img src="assets/screenshots/s07-runner-offline.webp" width="92%" alt="Runner Offline">
 
-<sub>**Proves:** At the end the runner shows Offline, because the EC2 machine is not running. Highlighted in the picture: `Offline`.</sub>
+<sub>Check in the picture: `Offline`</sub>
 
 ---
 
@@ -2019,62 +2292,73 @@ jobs:
 **Commands: Commit the README**
 
 ```bash
+# Shows changed files in short form.
 git status --short
+# Stages the file for the commit.
 git add README.md
+# Creates a commit with the given message.
 git commit -m "Add project README: pipeline, setup, results, problems and fixes"
+# Sends the commit to GitHub.
 git push
 ```
-
-| Command | What it does |
-|---|---|
-| `git status --short` | Shows changed files in short form. I check this before every commit. |
-| `git add README.md` | Stages the file for the commit. |
-| `git commit -m "Add project README: pipeline, setup, results, problems and fixes"` | Creates a commit with the given message. |
-| `git push` | Sends the commit to GitHub. For a workflow file, the push starts the run. |
 
 
 **Commands: Branch named after the Jira ticket**
 
 ```bash
+# Shows which files changed and how many lines, before I commit.
 git diff --stat
+# Stages the file for the commit.
 git add README.md
+# Creates a commit with the given message.
 git commit -m "CP-1 Link Jira epic in README"
+# Pushes the branch and sets it as upstream, so later git push needs no arguments.
 git push -u origin CP-1-ci-pipeline-health-care-app
 ```
 
-| Command | What it does |
-|---|---|
-| `git diff --stat` | Shows which files changed and how many lines, before I commit. |
-| `git add README.md` | Stages the file for the commit. |
-| `git commit -m "CP-1 Link Jira epic in README"` | Creates a commit with the given message. |
-| `git push -u origin CP-1-ci-pipeline-health-care-app` | Pushes the branch and sets it as upstream, so later `git push` needs no arguments. |
 
+**Walk-through for step 8: 4 screenshots, each explained**
 
-**Screenshots for step 8: 4, in the order I did the work**
+#### 8.1 README commit af7a914
 
-**8.1 README commit af7a914** · *VS Code*
+In VS Code: Commit af7a914 'Add project README: pipeline, setup, results, problems and fixes' (180 insertions). Pushed ac65b24..af7a914.
+
+```bash
+git push
+```
 
 <img src="assets/screenshots/s08-readme-commit-af7a914.webp" width="92%" alt="README commit af7a914">
 
-<sub>**Proves:** Commit af7a914 'Add project README: pipeline, setup, results, problems and fixes' (180 insertions). Pushed ac65b24..af7a914. Highlighted in the picture: `af7a914`, `180 insertions`, `git push`.</sub>
+<sub>Check in the picture: `af7a914`, `180 insertions`</sub>
 
-**8.2 Repo page** · *Browser*
+#### 8.2 Repo page
+
+In the browser: HealthCare-APP is Public, forked from the upstream repository. 22 commits. Latest commit: Add project README.
 
 <img src="assets/screenshots/s08-repo-page.webp" width="92%" alt="Repo page">
 
-<sub>**Proves:** HealthCare-APP is Public, forked from the upstream repository. 22 commits. Latest commit: Add project README. Highlighted in the picture: `Public`, `22 Commits`, `Add project README`.</sub>
+<sub>Check in the picture: `Public`, `22 Commits`, `Add project README`</sub>
 
-**8.3 Jira branch and push** · *VS Code*
+#### 8.3 Jira branch and push
+
+In VS Code: git commit 'CP-1 Link Jira epic in README' on branch CP-1-ci-pipeline-health-care-app, then git push -u origin.
+
+```bash
+git commit -m
+git push -u origin
+```
 
 <img src="assets/screenshots/s08-jira-branch-and-push.webp" width="92%" alt="Jira branch and push">
 
-<sub>**Proves:** git commit 'CP-1 Link Jira epic in README' on branch CP-1-ci-pipeline-health-care-app, then git push -u origin. Highlighted in the picture: `git commit -m`, `CP-1`, `git push -u origin`.</sub>
+<sub>Check in the picture: `CP-1`</sub>
 
-**8.4 Jira sees the pull request** · *Browser*
+#### 8.4 Jira sees the pull request
+
+In the browser: Jira CP-1 > Development shows pull request #3 'CP-1 Link Jira epic in README' as MERGED.
 
 <img src="assets/screenshots/s08-jira-sees-the-pull-request.webp" width="92%" alt="Jira sees the pull request">
 
-<sub>**Proves:** Jira CP-1 > Development shows pull request #3 'CP-1 Link Jira epic in README' as MERGED. Highlighted in the picture: `MERGED`, `CP-1 Link Jira epic in README`.</sub>
+<sub>Check in the picture: `MERGED`, `CP-1 Link Jira epic in README`</sub>
 
 ---
 
