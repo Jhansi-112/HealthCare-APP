@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="claude:search" content="Colourful animated DevOps portfolio page about a GitHub Actions CI pipeline for five Java Spring Boot microservices. Shows each stage with highlighted screenshots, commands, workflow files, errors and fixes, plus interview questions. Dark theme with an animated flow diagram of a developer, a pipeline and a DevOps engineer. Similar to a project case study or DevOps write-up.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CI Pipeline for Java Microservices · Jhansi Bukke · DevOps Portfolio</title>
+<meta name="description" content="GitHub Actions CI pipeline for 5 Java Spring Boot microservices with SonarCloud, Docker Hub and a self-hosted runner on AWS EC2.">
+<style>
+:root{--bg:#0b1020;--bg2:#121a33;--card:#161f3d;--tx:#e8ecff;--mut:#a9b3d9;--pink:#f472b6;--cy:#22d3ee;--yl:#fde047;--gr:#4ade80;--pu:#a78bfa;--or:#fb923c}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;color:var(--tx);line-height:1.6;background:
+radial-gradient(900px 500px at 10% -5%,#3b1d6e55,transparent),radial-gradient(900px 600px at 95% 10%,#0e749044,transparent),radial-gradient(800px 600px at 50% 110%,#9d174d44,transparent),var(--bg);background-attachment:fixed}
+a{color:var(--cy)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+nav.top{position:sticky;top:0;z-index:50;background:#0b1020e6;backdrop-filter:blur(8px);border-bottom:1px solid #ffffff1a}
+nav.top .wrap{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:8px 20px}
+nav.top b{margin-right:10px;white-space:nowrap;background:linear-gradient(90deg,var(--pink),var(--cy));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav.top a{white-space:nowrap;text-decoration:none;color:#fff;font-size:13px;padding:5px 11px;border-radius:99px;background:#ffffff12;border:1px solid var(--c,#ffffff33)}
+nav.top a:hover{background:var(--c,#ffffff33);color:#000}
+.hero{padding:46px 0 10px;text-align:center}
+.hero .tag{display:inline-block;padding:4px 14px;border-radius:99px;background:#22d3ee22;border:1px solid var(--cy);color:var(--cy);font-size:13px;letter-spacing:.06em}
+.hero h1{font-size:clamp(30px,5vw,56px);line-height:1.1;margin:14px 0 8px;background:linear-gradient(90deg,var(--pink),var(--yl),var(--gr),var(--cy),var(--pu));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 8s linear infinite}
+@keyframes flow{to{background-position:300% 0}}
+.hero p{max-width:820px;margin:8px auto;color:var(--mut);font-size:18px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+.btn{padding:10px 18px;border-radius:12px;text-decoration:none;font-weight:600;color:#000;background:linear-gradient(90deg,var(--cy),var(--gr))}
+.btn.alt{background:#ffffff14;color:#fff;border:1px solid #ffffff44}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:22px 0}
+.stat{background:#ffffff0d;border:1px solid #ffffff22;border-radius:16px;padding:14px}
+.stat b{display:block;font-size:30px;color:var(--yl)}
+.stat span{color:var(--mut);font-size:13px}
+svg text{font-family:"Segoe UI",Arial,sans-serif}
+.scene{background:linear-gradient(180deg,#0f1736,#0b1020);border:1px solid #ffffff22;border-radius:22px;padding:8px;margin:14px 0;box-shadow:0 0 50px #22d3ee22}
+.scene svg{width:100%;height:auto;display:block}
+h2.sec{font-size:clamp(24px,3vw,36px);margin:56px 0 6px}
+h2.sec small{display:block;font-size:15px;color:var(--mut);font-weight:400;margin-top:4px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid #ffffff1f;border-radius:18px;padding:18px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--cc,linear-gradient(90deg,var(--pink),var(--cy)))}
+.card h3{margin:6px 0 6px;font-size:19px}
+.card p,.card li{color:var(--mut);margin:4px 0}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tool{background:var(--card);border:1px solid #ffffff22;border-radius:16px;padding:14px 10px;text-align:center;animation:bob 3.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+.tool i{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 8px;border-radius:15px;font-style:normal;font-weight:800;color:#0b1020;background:var(--g)}
+.tool b{display:block;font-size:14px}.tool span{font-size:12px;color:var(--mut)}
+@keyframes bob{50%{transform:translateY(-7px)}}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;font-size:14.5px}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #ffffff14}
+th{background:#ffffff12;color:var(--yl)}
+.tw{overflow-x:auto;border-radius:14px}
+.stage{scroll-margin-top:70px;margin:54px 0;padding:22px;border-radius:24px;background:linear-gradient(180deg,#ffffff0d,#ffffff05);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 40px color-mix(in srgb,var(--c) 18%,transparent)}
+.stagehead{display:flex;gap:16px;align-items:center;margin-bottom:12px}
+.badge{min-width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-weight:900;font-size:24px;color:#0b1020;background:var(--c);animation:pulse 2.8s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--c) 0%,transparent);transform:scale(1.05)}0%{box-shadow:0 0 0 0 var(--c)}}
+.stage h2{margin:0;font-size:clamp(21px,2.6vw,30px);color:var(--c)}
+.goal{margin:4px 0 0;color:var(--mut)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+h4{margin:18px 0 8px;color:var(--c,#fff);font-size:17px}
+ol.steps{padding-left:22px}ol.steps li{margin:8px 0}
+.why{margin:14px 0;padding:12px 14px;border-left:5px solid var(--c);background:#ffffff0d;border-radius:10px}
+ul.probs{padding-left:20px}ul.probs li{margin:8px 0;padding:8px 12px;list-style:none;background:#f8717122;border-left:4px solid #f87171;border-radius:8px}
+.cmd{margin:10px 0;border-radius:12px;overflow:hidden;border:1px solid #ffffff22;background:#060913}
+.cmdh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 10px;background:#ffffff12;font-size:13px;color:var(--yl)}
+.copy{background:#ffffff1f;color:#fff;border:0;border-radius:8px;padding:3px 10px;cursor:pointer}
+.copy:hover{background:var(--c,#22d3ee);color:#000}
+pre{margin:0;padding:12px;overflow:auto;max-height:420px;font-size:13px;line-height:1.5}
+code{font-family:Consolas,"Courier New",monospace;color:#b6f3c9}
+details.yaml{margin:12px 0}details summary{cursor:pointer;color:var(--c);font-weight:600}
+.gallery{align-items:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.shot{margin:0;background:#0a0f20;border:1px solid #ffffff22;border-radius:14px;overflow:hidden;transition:.25s}
+.shot:hover{transform:translateY(-4px);border-color:var(--c)}
+.shot .zoom{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.shot img{width:100%;display:block;height:auto}
+.shot figcaption{padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:13.5px;color:var(--mut)}
+.shot figcaption b{color:#fff;font-size:15px}
+.num{color:var(--c);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+#lb{position:fixed;inset:0;background:#000e;display:none;z-index:100;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#lb.on{display:flex}
+#lb img{max-width:96vw;max-height:80vh;border-radius:10px;background:#fff}
+#lb p{max-width:900px;text-align:center;color:#fff;margin:10px}
+#lb button{position:absolute;top:14px;right:18px;font-size:30px;background:none;border:0;color:#fff;cursor:pointer}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;color:var(--mut);font-size:14px}
+.legend i{display:inline-block;width:18px;height:12px;border:3px solid #ff2828;background:#ffe60055;vertical-align:middle;margin-right:6px;border-radius:3px}
+.reveal{opacity:0;transform:translateY(24px);transition:.7s}.reveal.in{opacity:1;transform:none}
+details.qa{background:var(--card);border:1px solid #ffffff22;border-radius:14px;padding:12px 16px;margin:10px 0}
+details.qa summary{cursor:pointer;font-weight:600;color:#fff}
+details.qa p{color:var(--mut);margin:8px 0 2px}
+footer{margin:70px 0 30px;text-align:center;color:var(--mut)}
+.loop{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.loop span{padding:8px 14px;border-radius:99px;font-weight:600;color:#0b1020;background:var(--k);animation:glow 6s infinite;animation-delay:var(--t)}
+@keyframes glow{0%,12%{transform:scale(1.12);box-shadow:0 0 22px var(--k)}20%,100%{transform:none;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}svg animateMotion{display:none}}
+</style>
+</head>
+<body>
+<nav class="top"><div class="wrap"><b>CI Pipeline Portfolio</b><a href="#goal">Goal</a><a href="#arch">Architecture</a><a href="#devops">DevOps theory</a><a href="#stage-1" style="--c:#22d3ee">1</a><a href="#stage-2" style="--c:#4ade80">2</a><a href="#stage-3" style="--c:#fde047">3</a><a href="#stage-4A" style="--c:#f472b6">4A</a><a href="#stage-4B" style="--c:#a78bfa">4B</a><a href="#stage-4C" style="--c:#fb923c">4C</a><a href="#stage-5" style="--c:#38bdf8">5</a><a href="#stage-6" style="--c:#f87171">6</a><a href="#problems">Problems</a><a href="#qa">Interview Q&amp;A</a></div></nav>
+<main class="wrap">
+<header class="hero">
+<span class="tag">DEVOPS PROJECT · CONTINUOUS INTEGRATION</span>
+<h1>CI Pipeline for Java Microservices with GitHub Actions</h1>
+<p>Five Spring Boot services. One push. Tests, code scan, Docker images and a self-hosted runner on AWS EC2, built and fixed step by step by <b>Jhansi Bukke</b>.</p>
+<div class="btns"><a class="btn" href="https://github.com/Jhansi-112/HealthCare-APP" target="_blank" rel="noopener">View the GitHub repo</a><a class="btn alt" href="#stage-1">See the stages</a><a class="btn alt" href="#qa">Interview Q&amp;A</a></div>
+
+<div class="scene" aria-label="Animated pipeline">
+<svg viewBox="0 0 1200 470" role="img">
+<defs>
+<linearGradient id="gp" x1="0" x2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+<filter id="gl"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<style>
+.lab{fill:#e8ecff;font-size:15px;font-weight:700;text-anchor:middle}.sm{fill:#a9b3d9;font-size:12px;text-anchor:middle}
+.box{fill:#161f3d;stroke-width:2.5}
+.stg{fill:#243056;animation:st 8s infinite;animation-delay:var(--d)}
+@keyframes st{0%,8%{fill:#4ade80}16%,100%{fill:#243056}}
+.spin{transform-box:fill-box;transform-origin:center;animation:sp 6s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.blink{animation:bl 1.4s infinite}@keyframes bl{50%{opacity:.25}}
+.code{animation:cd 2s steps(4) infinite}@keyframes cd{50%{opacity:.4}}
+.flow{stroke-dasharray:8 8;animation:dash 1s linear infinite}@keyframes dash{to{stroke-dashoffset:-16}}
+.arm{transform-box:fill-box;transform-origin:0 0;animation:arm 1.2s ease-in-out infinite alternate}@keyframes arm{to{transform:rotate(-12deg)}}
+</style>
+</defs>
+<!-- paths -->
+<g fill="none" stroke-width="4" stroke="url(#gp)" opacity=".7">
+<path class="flow" d="M215 270 L300 270"/><path class="flow" d="M390 270 L440 270"/>
+<path class="flow" d="M840 270 L935 190"/><path class="flow" d="M840 270 L935 350"/>
+<path class="flow" d="M340 235 L340 140"/><path class="flow" d="M640 330 L640 395"/>
+<path class="flow" d="M1040 190 L1090 250"/><path class="flow" d="M1040 350 L1090 290"/>
+</g>
+<!-- Developer -->
+<g>
+<circle cx="95" cy="215" r="27" fill="#fcd9b6"/><path d="M68 207 q27-34 54 0 q-27-12-54 0z" fill="#7c3aed"/>
+<circle cx="86" cy="217" r="3" fill="#222"/><circle cx="104" cy="217" r="3" fill="#222"/><path d="M88 228 q7 6 14 0" stroke="#222" fill="none" stroke-width="2"/>
+<rect x="62" y="243" width="66" height="62" rx="18" fill="#f472b6"/>
+<g class="arm"><rect x="118" y="256" width="52" height="14" rx="7" fill="#f472b6"/></g>
+<rect x="150" y="238" width="68" height="46" rx="5" fill="#0b1020" stroke="#22d3ee" stroke-width="3"/>
+<g class="code" fill="#4ade80"><rect x="158" y="246" width="30" height="4"/><rect x="164" y="255" width="40" height="4"/><rect x="158" y="264" width="24" height="4"/><rect x="164" y="273" width="34" height="4"/></g>
+<path d="M140 286 h92 l8 10 h-108z" fill="#334155"/><rect x="40" y="305" width="220" height="10" rx="4" fill="#475569"/>
+<text class="lab" x="130" y="345">Developer</text><text class="sm" x="130" y="362">git push</text>
+</g>
+<!-- Repo -->
+<g><rect class="box" x="300" y="235" width="90" height="70" rx="14" stroke="#a78bfa"/>
+<circle cx="325" cy="258" r="6" fill="#a78bfa"/><circle cx="325" cy="288" r="6" fill="#a78bfa"/><circle cx="365" cy="268" r="6" fill="#a78bfa"/>
+<path d="M325 264 V282 M325 270 Q325 270 359 268" stroke="#a78bfa" stroke-width="3" fill="none"/>
+<text class="lab" x="345" y="328">GitHub repo</text><text class="sm" x="345" y="345">master</text></g>
+<!-- Jira -->
+<g><rect class="box" x="285" y="70" width="120" height="70" rx="14" stroke="#22d3ee"/>
+<rect x="297" y="82" width="26" height="46" rx="4" fill="#243056"/><rect x="329" y="82" width="26" height="46" rx="4" fill="#243056"/><rect x="361" y="82" width="32" height="46" rx="4" fill="#243056"/>
+<rect x="300" y="88" width="20" height="9" rx="2" fill="#f472b6"/><rect x="332" y="88" width="20" height="9" rx="2" fill="#fde047"/><rect x="364" y="88" width="26" height="9" rx="2" fill="#4ade80"/>
+<text class="lab" x="345" y="162">Jira CP-1</text></g>
+<!-- Pipeline -->
+<g><rect class="box" x="440" y="190" width="400" height="140" rx="18" stroke="#fb923c"/>
+<text class="lab" x="640" y="184">GitHub Actions pipeline</text>
+<g font-size="12" text-anchor="middle" fill="#e8ecff">
+<rect class="stg" style="--d:0s" x="452" y="222" width="86" height="60" rx="10"/><text x="495" y="248" fill="#e8ecff" text-anchor="middle" font-size="12" font-weight="700">detect-</text><text x="495" y="264" fill="#e8ecff" text-anchor="middle" font-size="12" font-weight="700">changes</text>
+<rect class="stg" style="--d:1s" x="548" y="222" width="86" height="60" rx="10"/><text x="591" y="256" fill="#e8ecff" text-anchor="middle" font-size="12" font-weight="700">unit-test</text>
+<rect class="stg" style="--d:2s" x="644" y="222" width="86" height="60" rx="10"/><text x="687" y="256" fill="#e8ecff" text-anchor="middle" font-size="12" font-weight="700">sonar</text>
+<rect class="stg" style="--d:3s" x="740" y="222" width="90" height="60" rx="10"/><text x="785" y="248" fill="#e8ecff" text-anchor="middle" font-size="12" font-weight="700">docker-</text><text x="785" y="264" fill="#e8ecff" text-anchor="middle" font-size="12" font-weight="700">push</text></g>
+<text class="sm" x="640" y="312">matrix: 5 services in parallel · fail-fast: false</text></g>
+<!-- Runner -->
+<g><rect class="box" x="560" y="395" width="160" height="60" rx="14" stroke="#38bdf8"/>
+<rect x="574" y="408" width="34" height="34" rx="5" fill="#243056"/><circle class="blink" cx="584" cy="418" r="3" fill="#4ade80"/><circle class="blink" cx="584" cy="430" r="3" fill="#fde047"/>
+<text class="lab" x="662" y="422">EC2 runner</text><text class="sm" x="662" y="440">self-hosted · java-build</text></g>
+<!-- Sonar -->
+<g><rect class="box" x="935" y="150" width="105" height="80" rx="14" stroke="#4ade80"/>
+<circle cx="987" cy="182" r="20" fill="none" stroke="#4ade80" stroke-width="5"/><path d="M977 182 l8 8 l14 -16" stroke="#4ade80" stroke-width="5" fill="none"/>
+<text class="lab" x="987" y="217">SonarCloud</text><text class="sm" x="987" y="246">Quality Gate: Passed</text></g>
+<!-- Docker hub -->
+<g><rect class="box" x="935" y="310" width="105" height="80" rx="14" stroke="#38bdf8"/>
+<rect x="955" y="330" width="16" height="12" fill="#38bdf8"/><rect x="973" y="330" width="16" height="12" fill="#38bdf8"/><rect x="991" y="330" width="16" height="12" fill="#38bdf8"/><rect x="964" y="316" width="16" height="12" fill="#7dd3fc"/><rect x="982" y="316" width="16" height="12" fill="#7dd3fc"/>
+<path d="M950 348 q40 24 80 -4" stroke="#38bdf8" stroke-width="4" fill="none"/>
+<text class="lab" x="987" y="377">Docker Hub</text><text class="sm" x="987" y="406">tags: commit SHA + latest</text></g>
+<!-- DevOps engineer -->
+<g>
+<rect x="1090" y="195" width="96" height="66" rx="8" fill="#0b1020" stroke="#fde047" stroke-width="3"/>
+<g fill="#4ade80"><rect class="blink" x="1100" y="208" width="14" height="14"/><rect x="1120" y="208" width="14" height="14"/><rect class="blink" x="1140" y="208" width="14" height="14" style="animation-delay:.5s"/></g>
+<path d="M1102 244 l14 -10 l12 6 l16 -14 l20 10" stroke="#f472b6" stroke-width="3" fill="none"/>
+<circle cx="1130" cy="300" r="26" fill="#f5c9a0"/><path d="M1104 292 q26 -30 52 0 q-26 -10 -52 0z" fill="#0ea5e9"/>
+<circle cx="1121" cy="302" r="3" fill="#222"/><circle cx="1139" cy="302" r="3" fill="#222"/><path d="M1123 312 q7 6 14 0" stroke="#222" fill="none" stroke-width="2"/>
+<rect x="1098" y="328" width="64" height="58" rx="16" fill="#22d3ee"/>
+<g class="spin" fill="#fde047"><circle cx="1150" cy="150" r="13"/><circle cx="1150" cy="150" r="5" fill="#0b1020"/><rect x="1147" y="130" width="6" height="8"/><rect x="1147" y="162" width="6" height="8"/><rect x="1130" y="147" width="8" height="6"/><rect x="1162" y="147" width="8" height="6"/></g>
+<text class="lab" x="1130" y="410">DevOps engineer</text><text class="sm" x="1130" y="427">watches the pipeline</text>
+</g>
+<!-- moving packets -->
+<g filter="url(#gl)">
+<circle r="8" fill="#f472b6"><animateMotion dur="6s" repeatCount="indefinite" path="M215 270 L300 270 L390 270 L440 270 L560 252 L840 252"/></circle>
+<circle r="8" fill="#fde047"><animateMotion dur="6s" begin="2s" repeatCount="indefinite" path="M215 270 L300 270 L390 270 L440 270 L560 252 L840 252"/></circle>
+<circle r="8" fill="#22d3ee"><animateMotion dur="6s" begin="4s" repeatCount="indefinite" path="M215 270 L300 270 L390 270 L440 270 L560 252 L840 252"/></circle>
+<circle r="7" fill="#4ade80"><animateMotion dur="3s" repeatCount="indefinite" path="M840 270 L935 190"/></circle>
+<circle r="7" fill="#38bdf8"><animateMotion dur="3s" begin="1s" repeatCount="indefinite" path="M840 270 L935 350"/></circle>
+<circle r="6" fill="#a78bfa"><animateMotion dur="2.4s" repeatCount="indefinite" path="M640 330 L640 395"/></circle>
+<circle r="6" fill="#fde047"><animateMotion dur="2.8s" repeatCount="indefinite" path="M340 235 L340 140"/></circle>
+<circle r="6" fill="#4ade80"><animateMotion dur="3s" repeatCount="indefinite" path="M1040 190 L1090 250"/></circle>
+<circle r="6" fill="#38bdf8"><animateMotion dur="3s" begin="1s" repeatCount="indefinite" path="M1040 350 L1090 290"/></circle>
+</g>
+<text class="sm" x="600" y="30" style="font-size:14px">Original drawings: generic icons with text labels. Not official logos.</text>
+</svg></div>
+<div class="stats">
+<div class="stat"><b>5</b><span>Spring Boot services</span></div>
+<div class="stat"><b>15</b><span>green jobs in a full run</span></div>
+<div class="stat"><b>5</b><span>SonarCloud projects Passed</span></div>
+<div class="stat"><b>5</b><span>Docker Hub repositories</span></div>
+<div class="stat"><b>102</b><span>screenshots and photos on this page</span></div>
+</div>
+</header>
+
+<section id="goal" class="reveal">
+<h2 class="sec">Goal, purpose and why<small>The top-level view for a reader who has one minute</small></h2>
+<div class="grid">
+<div class="card" style="--cc:#f472b6"><h3>Goal</h3><p>Build a Continuous Integration pipeline for a Java microservices monorepo. Every push is built, tested, scanned, packaged as a Docker image and pushed to Docker Hub, without manual work.</p></div>
+<div class="card" style="--cc:#22d3ee"><h3>Purpose</h3><p>Practise what a DevOps engineer does every day: automate builds, find bugs early, keep secrets safe, save build time and keep the work traceable.</p></div>
+<div class="card" style="--cc:#fde047"><h3>Why I did it</h3><p>I moved into DevOps from a teaching and exam-prep background. This class project (trainer's Project 07) shows I can build and also debug a real pipeline: every error on this page happened to me and I fixed it.</p></div>
+<div class="card" style="--cc:#4ade80"><h3>The code</h3><p>HealthCare-APP: a monorepo with 5 Spring Boot services (appointment, doctor, patient, report, user). Java 17, Spring Boot 3.2.8, Maven, Docker. Forked from the trainer's repo.</p></div>
+</div>
+<h3 style="margin-top:26px">Problems the pipeline solves</h3>
+<div class="tw"><table><tr><th>Need</th><th>How the pipeline solves it</th></tr>
+<tr><td>Manual builds are slow and easy to forget</td><td>Every push to master starts the pipeline.</td></tr>
+<tr><td>Bugs are found late</td><td>Unit tests and a SonarCloud scan run before any image is pushed.</td></tr>
+<tr><td>5 services build one by one</td><td>A matrix builds all 5 in parallel.</td></tr>
+<tr><td>One failing service hides the others</td><td><code>fail-fast: false</code> so each service reports its own result.</td></tr>
+<tr><td>A one-service change rebuilds everything</td><td>Path-based pipeline builds only the changed service.</td></tr>
+<tr><td>A hung job wastes build minutes</td><td><code>timeout-minutes</code> on every job and step.</td></tr>
+<tr><td>Images cannot be traced to code</td><td>Each image is tagged with the commit SHA.</td></tr>
+<tr><td>Credentials in code</td><td>Docker and Sonar credentials are GitHub secrets.</td></tr></table></div>
+<h3 style="margin-top:26px">Tools used</h3>
+<div class="tools">
+<div class="tool" style="--g:#f87171;--d:0s"><i>Git</i><b>Git</b><span>version control</span></div>
+<div class="tool" style="--g:#a78bfa;--d:.2s"><i>GH</i><b>GitHub</b><span>repo, secrets, PRs</span></div>
+<div class="tool" style="--g:#fb923c;--d:.4s"><i>CI</i><b>GitHub Actions</b><span>the pipeline</span></div>
+<div class="tool" style="--g:#4ade80;--d:.6s"><i>Jv</i><b>Java 17 / 21</b><span>build / Sonar scan</span></div>
+<div class="tool" style="--g:#fde047;--d:.8s"><i>Mvn</i><b>Maven 3.9</b><span>build and test</span></div>
+<div class="tool" style="--g:#38bdf8;--d:1s"><i>Dk</i><b>Docker</b><span>images</span></div>
+<div class="tool" style="--g:#34d399;--d:1.2s"><i>Sn</i><b>SonarCloud</b><span>code quality</span></div>
+<div class="tool" style="--g:#22d3ee;--d:1.4s"><i>Hub</i><b>Docker Hub</b><span>image registry</span></div>
+<div class="tool" style="--g:#60a5fa;--d:1.6s"><i>Jira</i><b>Jira</b><span>epic CP-1 + tickets</span></div>
+<div class="tool" style="--g:#fbbf24;--d:1.8s"><i>EC2</i><b>AWS EC2</b><span>self-hosted runner</span></div>
+<div class="tool" style="--g:#f472b6;--d:2s"><i>WSL</i><b>Ubuntu on WSL2</b><span>my dev machine</span></div>
+<div class="tool" style="--g:#818cf8;--d:2.2s"><i>VS</i><b>VS Code</b><span>Remote-WSL</span></div>
+<div class="tool" style="--g:#c084fc;--d:2.4s"><i>YML</i><b>YAML + jq</b><span>workflows</span></div>
+</div>
+</section>
+
+<section id="arch" class="reveal">
+<h2 class="sec">Architecture and flow<small>Follow the coloured dots in the picture at the top: code goes in on the left, images and reports come out on the right</small></h2>
+<div class="grid">
+<div class="card" style="--cc:#a78bfa"><h3>1 · Push</h3><p>I push code from VS Code (WSL2) to the <code>master</code> branch of HealthCare-APP. The branch and commit names carry the Jira key CP-1.</p></div>
+<div class="card" style="--cc:#fb923c"><h3>2 · detect-changes</h3><p>Path workflow only. <code>dorny/paths-filter</code> checks which service folders changed. A step turns the list into JSON and counts it with <code>jq length</code>.</p></div>
+<div class="card" style="--cc:#4ade80"><h3>3 · unit-test</h3><p>Matrix over the services. Java 17, Maven cache, <code>mvn -B -ntp test</code>.</p></div>
+<div class="card" style="--cc:#f472b6"><h3>4 · sonar</h3><p>Needs unit-test. JDK 21 scanner sends results to SonarCloud project <code>jhansi-112_&lt;service&gt;</code>.</p></div>
+<div class="card" style="--cc:#38bdf8"><h3>5 · docker-push</h3><p>Needs unit-test and sonar. Builds each service image and pushes <code>jhansi977/healthcare-&lt;service&gt;</code> with the commit SHA tag and <code>latest</code>. Not on pull requests.</p></div>
+<div class="card" style="--cc:#fde047"><h3>6 · EC2 runner</h3><p>A separate manual workflow uses <code>runs-on: [self-hosted, linux, java-build]</code>. It tests and builds doctor-service on my own EC2 server.</p></div>
+</div>
+<h3 style="margin-top:26px">The three workflows in .github/workflows/</h3>
+<div class="tw"><table><tr><th>File</th><th>Starts when</th><th>What it does</th></tr>
+<tr><td><code>healthcare-path-ci.yml</code></td><td>Push or pull request that changes a service folder (or manual)</td><td>Builds, tests, scans and pushes only the changed services.</td></tr>
+<tr><td><code>healthcare-ci.yml</code></td><td>Manual only</td><td>Full pipeline for all 5 services.</td></tr>
+<tr><td><code>healthcare-selfhosted-ci.yml</code></td><td>Manual only</td><td>Tests and builds doctor-service on the EC2 self-hosted runner.</td></tr>
+<tr><td><code>java-services-ci.yml</code>, <code>java-services-path-ci.yml</code></td><td>Disabled</td><td>The trainer's original files, kept for reference.</td></tr></table></div>
+</section>
+
+<section id="devops" class="reveal">
+<h2 class="sec">What a real DevOps engineer does<small>The theory behind the project, in plain words</small></h2>
+<div class="loop" aria-label="DevOps loop">
+<span style="--k:#f472b6;--t:0s">Plan</span><span style="--k:#fb923c;--t:.75s">Code</span><span style="--k:#fde047;--t:1.5s">Build</span><span style="--k:#4ade80;--t:2.25s">Test</span><span style="--k:#34d399;--t:3s">Release</span><span style="--k:#22d3ee;--t:3.75s">Deploy</span><span style="--k:#a78bfa;--t:4.5s">Operate</span><span style="--k:#f87171;--t:5.25s">Monitor</span></div>
+<div class="grid" style="margin-top:18px">
+<div class="card" style="--cc:#22d3ee"><h3>Continuous Integration (CI)</h3><p>Developers merge small changes often. Each change is built and tested automatically. A broken change is found in minutes, not weeks. This project is the CI part.</p></div>
+<div class="card" style="--cc:#4ade80"><h3>Continuous Delivery (CD)</h3><p>After CI passes, the artifact (here: a Docker image) is ready to deploy. The next step for this project is deployment, for example to Kubernetes.</p></div>
+<div class="card" style="--cc:#f472b6"><h3>Automation first</h3><p>If a person does it twice, a script or workflow should do it. Repeatable pipelines remove "it works on my machine".</p></div>
+<div class="card" style="--cc:#fde047"><h3>Quality gates</h3><p>Tests and code scans stop bad code before it is shipped. SonarCloud adds a Quality Gate and security hotspots review.</p></div>
+<div class="card" style="--cc:#a78bfa"><h3>Secrets and security</h3><p>Secrets live in the platform, never in code or logs. Use least privilege: read-only tokens, approval for outside contributors, stop idle servers.</p></div>
+<div class="card" style="--cc:#fb923c"><h3>Troubleshooting</h3><p>Most of the real job is reading logs, finding the root cause and fixing it safely. Every problem on this page has a cause and a fix.</p></div>
+<div class="card" style="--cc:#38bdf8"><h3>Traceability</h3><p>Image tag = commit SHA. Branch and commit carry the Jira key. From a running image you can find the exact code and the ticket.</p></div>
+<div class="card" style="--cc:#f87171"><h3>Cost and speed</h3><p>Path filters, caching, parallel matrix and timeouts save build minutes. Stopping the EC2 server saves money.</p></div>
+</div>
+<p class="legend" style="margin-top:14px">How I map it: Plan = Jira · Code = Git/GitHub · Build and Test = Maven + Actions · Quality = SonarCloud · Release = Docker Hub · Operate = EC2 runner.</p>
+</section>
+
+<section class="stage reveal" id="stage-1" style="--c:#22d3ee">
+<div class="stagehead"><div class="badge">1</div><div><h2>Stage 1 · Accounts and repository</h2><p class="goal"><b>Goal:</b> Get every account and the code ready before writing any pipeline.</p></div></div>
+<div class="cols"><div><h4>What I did, step by step</h4><ol class="steps"><li>Forked the trainer&#x27;s repo and renamed my copy to HealthCare-APP (the original name had a spelling mistake).</li><li>Created the tools the pipeline talks to: SonarCloud (organization jhansi-112, 5 projects), Docker Hub (user jhansi977, access token), Jira (project CP &quot;CI Pipeline&quot;, epic CP-1).</li><li>Created one Jira ticket per stage so the work is tracked.</li></ol>
+<div class="why"><b>Why this matters:</b> A CI pipeline needs three outside services: a code scanner, an image registry and a tracker. Setting them up first means the pipeline can be built in one go.</div>
+<h4>Errors and troubleshooting</h4><ul class="probs"><li>Repo name had a typo (&quot;Heath&quot;). I renamed the repo to HealthCare-APP so links and workflow names are clean.</li></ul></div>
+<div></div></div>
+</section><section class="stage reveal" id="stage-2" style="--c:#4ade80">
+<div class="stagehead"><div class="badge">2</div><div><h2>Stage 2 · Local toolchain and manual build</h2><p class="goal"><b>Goal:</b> Prove that one service builds, tests and runs on my own machine before automating it.</p></div></div>
+<div class="cols"><div><h4>What I did, step by step</h4><ol class="steps"><li>Installed Git, curl, unzip, OpenJDK 17, Maven and Docker on Ubuntu (WSL2).</li><li>Set my Git name, email and a credential helper. Cloned the repo into ~/projects.</li><li>Opened the project in VS Code (Remote-WSL) and added the YAML, GitHub Actions and Docker extensions.</li><li>Built doctor-service with Maven: BUILD SUCCESS in 14.804 s. Ran the jar: Spring Boot started Tomcat on port 8080.</li><li>Built the Docker image doctor-service:test (416 MB on disk).</li><li>Added a .gitignore so the target/ build folder is not committed.</li></ol>
+<div class="why"><b>Why this matters:</b> If a service does not build by hand, a pipeline cannot fix it. Doing it once manually shows what the pipeline must repeat: build, test, package, image.</div>
+<h4>Errors and troubleshooting</h4><ul class="probs"><li>Docker apt install failed with NO_PUBKEY. Several commands were pasted together so the key file was not saved. I removed the source, downloaded the key again, checked the file and added the source again. (If the key still fails, docker.io from Ubuntu works.)</li><li>sudo said &quot;Authentication failed&quot; when the wrong password was typed. Typed it again.</li><li>git push said &quot;Invalid username or token. Password authentication is not supported&quot;. GitHub needs a personal access token, not the account password. I cleared the cached login (git credential-cache exit) and pushed again. It worked.</li></ul></div>
+<div><h4>Commands I used</h4><div class="cmd"><div class="cmdh"><span>Install tools</span><button class="copy">Copy</button></div><pre><code>sudo apt update
+sudo apt install -y git curl unzip
+sudo apt install -y openjdk-17-jdk maven</code></pre></div><div class="cmd"><div class="cmdh"><span>Check versions</span><button class="copy">Copy</button></div><pre><code>git --version
+java -version
+mvn -v
+docker --version</code></pre></div><div class="cmd"><div class="cmdh"><span>Start Docker and test</span><button class="copy">Copy</button></div><pre><code>sudo service docker start
+docker run hello-world</code></pre></div><div class="cmd"><div class="cmdh"><span>Git settings</span><button class="copy">Copy</button></div><pre><code>git config --global user.name &quot;&lt;your name&gt;&quot;
+git config --global user.email &quot;&lt;your email&gt;&quot;
+git config --global credential.helper &#x27;cache --timeout=28800&#x27;
+git config --global --list</code></pre></div><div class="cmd"><div class="cmdh"><span>Open the project</span><button class="copy">Copy</button></div><pre><code>cd ~/projects/HealthCare-APP
+git status
+git remote -v
+code .</code></pre></div><div class="cmd"><div class="cmdh"><span>Build and run one service</span><button class="copy">Copy</button></div><pre><code>cd ~/projects/HealthCare-APP/healthcare-microservices/doctor-service
+mvn -B clean install
+ls target/*.jar
+java -jar target/doctor-service-0.0.1-SNAPSHOT.jar</code></pre></div><div class="cmd"><div class="cmdh"><span>Build the Docker image</span><button class="copy">Copy</button></div><pre><code>docker build -t doctor-service:test .
+docker images | grep doctor-service</code></pre></div></div></div>
+<h4>Screenshots (11)</h4><div class="gallery"><figure class="shot" data-n="1"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/01-6eaeaab5.webp" alt="Git push blocked, then fixed"></button><figcaption><span class="num">Screenshot 1</span><b>Git push blocked, then fixed</b><span>The first push failed: GitHub does not accept an account password. I cleared the cached login with git credential-cache exit and pushed again. It worked.</span></figcaption></figure><figure class="shot" data-n="2"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/02-68756406.webp" alt="Push works + tool versions"></button><figcaption><span class="num">Screenshot 2</span><b>Push works + tool versions</b><span>Push finished (master -&gt; master). Then I checked Ubuntu, Git, Java and Maven versions.</span></figcaption></figure><figure class="shot" data-n="3"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/03-b42ab04f.webp" alt="Start Docker and test it"></button><figcaption><span class="num">Screenshot 3</span><b>Start Docker and test it</b><span>sudo failed a few times (wrong password typed), then service docker start and docker run hello-world printed &#x27;Hello from Docker!&#x27;.</span></figcaption></figure><figure class="shot" data-n="4"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/04-1bfce643.webp" alt="Git settings and open VS Code"></button><figcaption><span class="num">Screenshot 4</span><b>Git settings and open VS Code</b><span>git config --global --list shows my name, email and credential helper. Then I went to the project folder, checked git status and ran code . to open VS Code.</span></figcaption></figure><figure class="shot" data-n="5"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/05-64ea8f76.webp" alt="VS Code opened in WSL"></button><figcaption><span class="num">Screenshot 5</span><b>VS Code opened in WSL</b><span>VS Code Remote-WSL opened the HealthCare-APP folder. In its terminal I started the Maven build for doctor-service.</span></figcaption></figure><figure class="shot" data-n="6"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/06-2c87e7bd.webp" alt="Maven build: BUILD SUCCESS"></button><figcaption><span class="num">Screenshot 6</span><b>Maven build: BUILD SUCCESS</b><span>mvn -B clean install built doctor-service in 14.804 s. BUILD SUCCESS.</span></figcaption></figure><figure class="shot" data-n="7"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/07-d95f2404.webp" alt="Unit tests running"></button><figcaption><span class="num">Screenshot 7</span><b>Unit tests running</b><span>Maven ran the Spring Boot test during the build.</span></figcaption></figure><figure class="shot" data-n="8"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/08-51591e62.webp" alt="Run the jar"></button><figcaption><span class="num">Screenshot 8</span><b>Run the jar</b><span>I ran the jar. Spring Boot started Tomcat on port 8080.</span></figcaption></figure><figure class="shot" data-n="9"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/09-eb7164ea.webp" alt="Check the jar file"></button><figcaption><span class="num">Screenshot 9</span><b>Check the jar file</b><span>ls target/*.jar shows doctor-service-0.0.1-SNAPSHOT.jar.</span></figcaption></figure><figure class="shot" data-n="10"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/10-a319024a.webp" alt="Docker build starts"></button><figcaption><span class="num">Screenshot 10</span><b>Docker build starts</b><span>docker build -t doctor-service:test . started (multi-stage build, 15 steps).</span></figcaption></figure><figure class="shot" data-n="11"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/11-44f4acad.webp" alt="Docker image ready"></button><figcaption><span class="num">Screenshot 11</span><b>Docker image ready</b><span>The image doctor-service:test is listed. Size 416 MB (content 113 MB).</span></figcaption></figure></div></section><section class="stage reveal" id="stage-3" style="--c:#fde047">
+<div class="stagehead"><div class="badge">3</div><div><h2>Stage 3 · Secrets and variables</h2><p class="goal"><b>Goal:</b> Give the pipeline its credentials safely, never inside the code.</p></div></div>
+<div class="cols"><div><h4>What I did, step by step</h4><ol class="steps"><li>Tested the Docker Hub login on my machine, then logged out (docker login -u, docker logout).</li><li>Tested the SonarCloud token with read -s so the token is not shown on screen. The check returned {&quot;valid&quot;:true} and showed my organization key.</li><li>Removed the test token from the shell with unset.</li><li>Saved three repository secrets in GitHub: DOCKER_USERNAME, DOCKER_PASSWORD (a Docker Hub access token) and SONAR_TOKEN.</li><li>Saved one repository variable: SONAR_ORGANIZATION = jhansi-112.</li></ol>
+<div class="why"><b>Why this matters:</b> A secret in the code can be copied by anyone who reads the repo. GitHub secrets are hidden in logs and only the workflow can read them. Variables hold values that are not secret.</div>
+<h4>Errors and troubleshooting</h4><ul class="probs"><li>Later the Sonar job failed with &quot;invalid header value&quot; because the pasted SONAR_TOKEN had a hidden line break (see Stage 4A).</li></ul></div>
+<div><h4>Commands I used</h4><div class="cmd"><div class="cmdh"><span>Test the Docker Hub login</span><button class="copy">Copy</button></div><pre><code>docker login -u &lt;docker-hub-user&gt;
+docker logout</code></pre></div><div class="cmd"><div class="cmdh"><span>Test the Sonar token without showing it</span><button class="copy">Copy</button></div><pre><code>read -s -p &quot;Paste Sonar token: &quot; SONAR_TOKEN_TEST; echo
+curl -s -u &quot;$SONAR_TOKEN_TEST:&quot; https://sonarcloud.io/api/authentication/validate; echo
+curl -s -u &quot;$SONAR_TOKEN_TEST:&quot; &quot;https://sonarcloud.io/api/organizations/search?organizations=jhansi-112&quot;; echo
+unset SONAR_TOKEN_TEST</code></pre></div></div></div>
+<h4>Screenshots (4)</h4><div class="gallery"><figure class="shot" data-n="1"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/12-bcaf5db3.webp" alt="Docker login and Sonar token check"></button><figcaption><span class="num">Screenshot 1</span><b>Docker login and Sonar token check</b><span>docker login -u worked (Login Succeeded), then docker logout. The Sonar token was typed with read -s so it is hidden.</span></figcaption></figure><figure class="shot" data-n="2"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/13-f1fac284.webp" alt="Token is valid"></button><figcaption><span class="num">Screenshot 2</span><b>Token is valid</b><span>The Sonar check returned {&quot;valid&quot;:true} and the organisation key jhansi-112. Then unset removed the test token from the shell.</span></figcaption></figure><figure class="shot" data-n="3"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/14-78bbe907.webp" alt="Repository secrets"></button><figcaption><span class="num">Screenshot 3</span><b>Repository secrets</b><span>Three repository secrets exist: DOCKER_PASSWORD, DOCKER_USERNAME, SONAR_TOKEN. Only names are shown, values stay hidden.</span></figcaption></figure><figure class="shot" data-n="4"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/15-b4c40c12.webp" alt="Repository variable"></button><figcaption><span class="num">Screenshot 4</span><b>Repository variable</b><span>One repository variable: SONAR_ORGANIZATION = jhansi-112.</span></figcaption></figure></div></section><section class="stage reveal" id="stage-4A" style="--c:#f472b6">
+<div class="stagehead"><div class="badge">4A</div><div><h2>Stage 4A · First CI workflow: build, test, Sonar</h2><p class="goal"><b>Goal:</b> Build the pipeline: unit tests for 5 services in parallel, then a SonarCloud scan.</p></div></div>
+<div class="cols"><div><h4>What I did, step by step</h4><ol class="steps"><li>Created .github/workflows/healthcare-ci.yml with three ideas: a matrix of 5 services, fail-fast: false and timeouts on every job and step.</li><li>unit-test job: checkout, Java 17 with Maven cache, mvn -B -ntp test.</li><li>sonar job (needs unit-test): JDK 21, runs the Sonar scanner with project key jhansi-112_&lt;service&gt;. It skips itself if the token is empty.</li><li>Committed and pushed (commit cce6464). Run #9 started. Unit tests passed but Sonar jobs failed.</li><li>Read the log: &quot;Failed to query JRE metadata: invalid header value&quot;. The SONAR_TOKEN secret had a hidden line break.</li><li>Saved the secret again as one clean line and re-ran all jobs. Run #9 finished with Success in 55 s.</li><li>SonarCloud then showed the first analysis of all 5 projects. Quality Gate said &quot;Not computed&quot; on the first analysis.</li></ol>
+<div class="why"><b>Why this matters:</b> A matrix runs the same job for every service at the same time. fail-fast: false lets every service show its own result. needs makes Sonar wait for green tests, so bad code is not scanned or shipped.</div>
+<h4>Errors and troubleshooting</h4><ul class="probs"><li>Sonar: invalid header value. Cause: hidden line break in the SONAR_TOKEN secret. Fix: save the secret again as one clean line, then re-run the failed jobs.</li><li>Quality Gate &quot;Not computed&quot; on the very first analysis. This is normal; a later analysis showed Passed for all 5.</li></ul></div>
+<div><h4>Commands I used</h4><div class="cmd"><div class="cmdh"><span>Create and check the file</span><button class="copy">Copy</button></div><pre><code>cd ~/projects/HealthCare-APP
+git pull
+ls .github/workflows
+touch .github/workflows/healthcare-ci.yml
+code .github/workflows/healthcare-ci.yml
+grep -nE &#x27;^(jobs:|  unit-test:|  sonar:|  docker-build:)&#x27; .github/workflows/healthcare-ci.yml</code></pre></div><div class="cmd"><div class="cmdh"><span>Commit and push</span><button class="copy">Copy</button></div><pre><code>git add .github/workflows/healthcare-ci.yml
+git commit -m &quot;Add HealthCare CI workflow (build, test, sonar, docker build)&quot;
+git push</code></pre></div><details class="yaml"><summary>Workflow file: <code>.github/workflows/healthcare-ci.yml</code> (exact file from the repo)</summary><div class="cmd"><div class="cmdh"><span>healthcare-ci.yml</span><button class="copy">Copy</button></div><pre><code>name: HealthCare CI - Jhansi
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: &quot;17&quot;
+  SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || github.repository_owner }}
+
+jobs:
+  unit-test:
+    name: Unit tests - ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - appointment-service
+          - doctor-service
+          - patient-service
+          - report-service
+          - user-service
+    defaults:
+      run:
+        working-directory: healthcare-microservices/${{ matrix.service }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        timeout-minutes: 5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Run unit tests
+        timeout-minutes: 10
+        run: mvn -B -ntp test
+
+  sonar:
+    name: Sonar analysis - ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: unit-test
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - appointment-service
+          - doctor-service
+          - patient-service
+          - report-service
+          - user-service
+    defaults:
+      run:
+        working-directory: healthcare-microservices/${{ matrix.service }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21 for Sonar
+        uses: actions/setup-java@v4
+        timeout-minutes: 5
+        with:
+          distribution: temurin
+          java-version: &quot;21&quot;
+          cache: maven
+
+      - name: Run tests and Sonar analysis
+        if: ${{ env.SONAR_TOKEN != &#x27;&#x27; }}
+        timeout-minutes: 15
+        run: &gt;
+          mvn -B -ntp verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=${{ env.SONAR_ORGANIZATION }}_${{ matrix.service }}
+          -Dsonar.projectName=${{ matrix.service }}
+
+      - name: Skip Sonar analysis
+        if: ${{ env.SONAR_TOKEN == &#x27;&#x27; }}
+        timeout-minutes: 1
+        run: echo &quot;SONAR_TOKEN is not configured; skipping Sonar analysis.&quot;
+
+
+  docker-push:
+    name: Docker push - ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs:
+      - unit-test
+      - sonar
+    if: ${{ github.event_name != &#x27;pull_request&#x27; }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - appointment-service
+          - doctor-service
+          - patient-service
+          - report-service
+          - user-service
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        timeout-minutes: 5
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        timeout-minutes: 5
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        timeout-minutes: 15
+        with:
+          context: ./healthcare-microservices/${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/healthcare-${{ matrix.service }}:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/healthcare-${{ matrix.service }}:latest
+</code></pre></div></details></div></div>
+<h4>Screenshots (12)</h4><div class="gallery"><figure class="shot" data-n="1"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/26-84ea7878.webp" alt="Create healthcare-ci.yml"></button><figcaption><span class="num">Screenshot 1</span><b>Create healthcare-ci.yml</b><span>I made the file .github/workflows/healthcare-ci.yml and checked the job names with grep.</span></figcaption></figure><figure class="shot" data-n="2"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/27-bedcc730.webp" alt="Commit and push the workflow"></button><figcaption><span class="num">Screenshot 2</span><b>Commit and push the workflow</b><span>Commit cce6464 &#x27;Add HealthCare CI workflow (build, test, sonar, docker build)&#x27; pushed to master.</span></figcaption></figure><figure class="shot" data-n="3"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/16-be18ea18.webp" alt="First workflow run (#9) starts"></button><figcaption><span class="num">Screenshot 3</span><b>First workflow run (#9) starts</b><span>HealthCare CI run #9 started after my push. Unit tests are running for all 5 services.</span></figcaption></figure><figure class="shot" data-n="4"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/17-2a17686b.webp" alt="Sonar jobs fail"></button><figcaption><span class="num">Screenshot 4</span><b>Sonar jobs fail</b><span>Unit tests passed. Some Sonar analysis jobs show a red cross.</span></figcaption></figure><figure class="shot" data-n="5"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/18-8930b5e6.webp" alt="Run #9 = Failure"></button><figcaption><span class="num">Screenshot 5</span><b>Run #9 = Failure</b><span>Final status Failure after 1m 24s. The Sonar matrix failed.</span></figcaption></figure><figure class="shot" data-n="6"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/19-427003ae.webp" alt="Error in the Sonar log"></button><figcaption><span class="num">Screenshot 6</span><b>Error in the Sonar log</b><span>The log shows the scanner stopped with exit code 1.</span></figcaption></figure><figure class="shot" data-n="7"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/20-661c1781.webp" alt="The real cause: invalid header value"></button><figcaption><span class="num">Screenshot 7</span><b>The real cause: invalid header value</b><span>Failed to query JRE metadata: invalid header value. The SONAR_TOKEN secret had a hidden line break at the end.</span></figcaption></figure><figure class="shot" data-n="8"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/21-20967f44.webp" alt="Re-run after fixing the secret"></button><figcaption><span class="num">Screenshot 8</span><b>Re-run after fixing the secret</b><span>I saved the SONAR_TOKEN secret again without the extra line. Re-run all jobs: Success in 55 s.</span></figcaption></figure><figure class="shot" data-n="9"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/22-31f29d8b.webp" alt="Pipeline graph: all green"></button><figcaption><span class="num">Screenshot 9</span><b>Pipeline graph: all green</b><span>unit-test (5 jobs) -&gt; sonar (5 jobs) -&gt; docker-build (5 jobs). Everything completed.</span></figcaption></figure><figure class="shot" data-n="10"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/23-025398d4.webp" alt="Actions page"></button><figcaption><span class="num">Screenshot 10</span><b>Actions page</b><span>All workflows list. The trainer&#x27;s workflows are Disabled so only mine runs.</span></figcaption></figure><figure class="shot" data-n="11"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/24-e97203cb.webp" alt="SonarCloud: first analysis"></button><figcaption><span class="num">Screenshot 11</span><b>SonarCloud: first analysis</b><span>SonarCloud received the first analysis of all 5 projects. Quality Gate shows Not computed on the first run.</span></figcaption></figure><figure class="shot" data-n="12"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/25-92dd818f.webp" alt="SonarCloud: user-service"></button><figcaption><span class="num">Screenshot 12</span><b>SonarCloud: user-service</b><span>user-service shows Security rating D with 1 issue. Quality Gate is not computed yet.</span></figcaption></figure></div></section><section class="stage reveal" id="stage-4B" style="--c:#a78bfa">
+<div class="stagehead"><div class="badge">4B</div><div><h2>Stage 4B · Docker push to Docker Hub</h2><p class="goal"><b>Goal:</b> After tests and Sonar pass, build one Docker image per service and push it to Docker Hub.</p></div></div>
+<div class="cols"><div><h4>What I did, step by step</h4><ol class="steps"><li>Replaced the old docker-build job with a docker-push job (needs: unit-test and sonar).</li><li>It logs in to Docker Hub with the secrets, builds the image from each service folder and pushes two tags: the commit SHA and latest.</li><li>The job does not push on pull requests.</li><li>Checked the YAML with Python (YAML OK), committed and pushed (40d32ab). Run #10 finished with Success in 2m 37s.</li><li>Docker Hub now had 5 repositories. Each had the tags latest and the commit tag 40d32abf...</li><li>SonarCloud: all 5 projects Passed. user-service shows Security rating D with 1 issue: Sonar flags http.csrf().disable() in SecurityConfig.java for review. I left the code as it is and noted it.</li></ol>
+<div class="why"><b>Why this matters:</b> Tagging with the commit SHA means every image can be traced to the exact code. latest points to the newest build. Pushing only after tests and the scan means broken code never reaches the registry.</div>
+<h4>Errors and troubleshooting</h4><ul class="probs"><li>The trainer&#x27;s two workflows also started on every push, so each push ran twice (fixed in Stage 4C).</li></ul></div>
+<div><h4>Commands I used</h4><div class="cmd"><div class="cmdh"><span>Replace docker-build with docker-push</span><button class="copy">Copy</button></div><pre><code>cd ~/projects/HealthCare-APP
+git pull
+grep -n &#x27;^  docker-build:&#x27; .github/workflows/healthcare-ci.yml
+sed -i &#x27;/^  docker-build:/,$d&#x27; .github/workflows/healthcare-ci.yml
+cat &gt;&gt; .github/workflows/healthcare-ci.yml &lt;&lt;&#x27;EOF&#x27;
+  docker-push:
+    ...(the job shown in the workflow file below)...
+EOF</code></pre></div><div class="cmd"><div class="cmdh"><span>Check YAML, commit, push</span><button class="copy">Copy</button></div><pre><code>python3 -c &quot;import yaml,sys; yaml.safe_load(open(sys.argv[1])); print(&#x27;YAML OK&#x27;)&quot; .github/workflows/healthcare-ci.yml
+git status --short
+git add .github/workflows/healthcare-ci.yml
+git commit -m &quot;Push service images to Docker Hub&quot;
+git push</code></pre></div><details class="yaml"><summary>Workflow file: <code>.github/workflows/healthcare-ci.yml</code> (exact file from the repo)</summary><div class="cmd"><div class="cmdh"><span>healthcare-ci.yml</span><button class="copy">Copy</button></div><pre><code>name: HealthCare CI - Jhansi
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: &quot;17&quot;
+  SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || github.repository_owner }}
+
+jobs:
+  unit-test:
+    name: Unit tests - ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - appointment-service
+          - doctor-service
+          - patient-service
+          - report-service
+          - user-service
+    defaults:
+      run:
+        working-directory: healthcare-microservices/${{ matrix.service }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        timeout-minutes: 5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Run unit tests
+        timeout-minutes: 10
+        run: mvn -B -ntp test
+
+  sonar:
+    name: Sonar analysis - ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: unit-test
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - appointment-service
+          - doctor-service
+          - patient-service
+          - report-service
+          - user-service
+    defaults:
+      run:
+        working-directory: healthcare-microservices/${{ matrix.service }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21 for Sonar
+        uses: actions/setup-java@v4
+        timeout-minutes: 5
+        with:
+          distribution: temurin
+          java-version: &quot;21&quot;
+          cache: maven
+
+      - name: Run tests and Sonar analysis
+        if: ${{ env.SONAR_TOKEN != &#x27;&#x27; }}
+        timeout-minutes: 15
+        run: &gt;
+          mvn -B -ntp verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=${{ env.SONAR_ORGANIZATION }}_${{ matrix.service }}
+          -Dsonar.projectName=${{ matrix.service }}
+
+      - name: Skip Sonar analysis
+        if: ${{ env.SONAR_TOKEN == &#x27;&#x27; }}
+        timeout-minutes: 1
+        run: echo &quot;SONAR_TOKEN is not configured; skipping Sonar analysis.&quot;
+
+
+  docker-push:
+    name: Docker push - ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs:
+      - unit-test
+      - sonar
+    if: ${{ github.event_name != &#x27;pull_request&#x27; }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - appointment-service
+          - doctor-service
+          - patient-service
+          - report-service
+          - user-service
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        timeout-minutes: 5
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        timeout-minutes: 5
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        timeout-minutes: 15
+        with:
+          context: ./healthcare-microservices/${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/healthcare-${{ matrix.service }}:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/healthcare-${{ matrix.service }}:latest
+</code></pre></div></details></div></div>
+<h4>Screenshots (14)</h4><div class="gallery"><figure class="shot" data-n="1"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/39-93373358.webp" alt="Add docker-push job"></button><figcaption><span class="num">Screenshot 1</span><b>Add docker-push job</b><span>I used grep, sed and cat &gt;&gt; to put the docker-push job in healthcare-ci.yml.</span></figcaption></figure><figure class="shot" data-n="2"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/40-d6d71d77.webp" alt="Check YAML, commit"></button><figcaption><span class="num">Screenshot 2</span><b>Check YAML, commit</b><span>grep lists the jobs (unit-test, sonar, docker-push). Python checks the YAML: YAML OK. Then git commit.</span></figcaption></figure><figure class="shot" data-n="3"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/41-4af26252.webp" alt="Push 40d32ab"></button><figcaption><span class="num">Screenshot 3</span><b>Push 40d32ab</b><span>Pushed to master (cce6464..40d32ab).</span></figcaption></figure><figure class="shot" data-n="4"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/28-33d1d3e6.webp" alt="Run #10: Push service images to Docker Hub"></button><figcaption><span class="num">Screenshot 4</span><b>Run #10: Push service images to Docker Hub</b><span>After I added the docker-push job and pushed, run #10 started.</span></figcaption></figure><figure class="shot" data-n="5"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/29-6ee7010d.webp" alt="Run #10 in progress"></button><figcaption><span class="num">Screenshot 5</span><b>Run #10 in progress</b><span>unit-test done, sonar running, docker-push waiting for sonar (needs).</span></figcaption></figure><figure class="shot" data-n="6"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/30-527aca95.webp" alt="Run #10 = Success (2m 37s)"></button><figcaption><span class="num">Screenshot 6</span><b>Run #10 = Success (2m 37s)</b><span>All three stages finished. Commit 40d32ab. 5 artifacts.</span></figcaption></figure><figure class="shot" data-n="7"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/38-96b2c010.webp" alt="Two runs, both green"></button><figcaption><span class="num">Screenshot 7</span><b>Two runs, both green</b><span>Run #10 (2m 37s) and run #9 (55 s). Trainer workflows are Disabled.</span></figcaption></figure><figure class="shot" data-n="8"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/31-7284f857.webp" alt="Docker Hub: 5 new repositories"></button><figcaption><span class="num">Screenshot 8</span><b>Docker Hub: 5 new repositories</b><span>Docker Hub shows healthcare-patient, report, doctor, user and appointment services, pushed 2 minutes ago.</span></figcaption></figure><figure class="shot" data-n="9"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/32-ea284543.webp" alt="Docker Hub: doctor-service"></button><figcaption><span class="num">Screenshot 9</span><b>Docker Hub: doctor-service</b><span>Repository healthcare-doctor-service, size 107.7 MB, tag latest pushed 3 minutes ago.</span></figcaption></figure><figure class="shot" data-n="10"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/33-6fc4de13.webp" alt="Docker Hub: two tags"></button><figcaption><span class="num">Screenshot 10</span><b>Docker Hub: two tags</b><span>Two tags: latest and the commit-ID tag 40d32abf...</span></figcaption></figure><figure class="shot" data-n="11"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/34-7eb6dfef.webp" alt="SonarCloud: Passed (1)"></button><figcaption><span class="num">Screenshot 11</span><b>SonarCloud: Passed (1)</b><span>patient-service and report-service: Quality Gate Passed.</span></figcaption></figure><figure class="shot" data-n="12"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/35-976e3a52.webp" alt="SonarCloud: Passed (2)"></button><figcaption><span class="num">Screenshot 12</span><b>SonarCloud: Passed (2)</b><span>appointment-service and doctor-service: Passed.</span></figcaption></figure><figure class="shot" data-n="13"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/36-1bb55258.webp" alt="SonarCloud: all 5 Passed"></button><figcaption><span class="num">Screenshot 13</span><b>SonarCloud: all 5 Passed</b><span>All 5 projects Passed. user-service still shows Security D with 1 issue.</span></figcaption></figure><figure class="shot" data-n="14"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/37-b105d56b.webp" alt="The 1 Sonar issue"></button><figcaption><span class="num">Screenshot 14</span><b>The 1 Sonar issue</b><span>Sonar flags http.csrf().disable() in SecurityConfig.java for review. It is marked for review, not fixed. The Quality Gate still passes.</span></figcaption></figure></div></section><section class="stage reveal" id="stage-4C" style="--c:#fb923c">
+<div class="stagehead"><div class="badge">4C</div><div><h2>Stage 4C · Path-based CI and the duplicate-run fix</h2><p class="goal"><b>Goal:</b> Build only the service whose folder changed, and stop duplicate runs.</p></div></div>
+<div class="cols"><div><h4>What I did, step by step</h4><ol class="steps"><li>Wrote healthcare-path-ci.yml. A detect-changes job (dorny/paths-filter) finds which service folders changed. Its list feeds the matrix of the other jobs.</li><li>First problem: the trainer&#x27;s version skipped every job because it read steps.filter.outputs.count, which does not exist. I count the list with jq length instead.</li><li>Run #4 (commit eeb880c) built all 5 services, because the workflow file lists itself as a trigger path. Success in 2m 23s.</li><li>Test: I changed only doctor-service (commit b1dc86d). Run #5 built, tested, scanned and pushed doctor-service only. Success in 2m 48s.</li><li>Second problem: two workflows ran for the same commit (HealthCare CI #12 and Path CI #5). Fix: disabled the trainer&#x27;s two workflows and made healthcare-ci.yml manual only (commit 180837b).</li><li>Test again (commit 4a057b7): run #6 ran only the Path CI. Success in 2m 33s. Docker Hub got the new tag 4a057b76...</li></ol>
+<div class="why"><b>Why this matters:</b> In a monorepo, building everything on every change wastes time and money. The detect-changes job turns changed folders into a JSON list, and the matrix builds just those. Two workflows on the same trigger caused duplicate runs and duplicate image pushes, so only one workflow now starts on push.</div>
+<h4>Errors and troubleshooting</h4><ul class="probs"><li>Path workflow skipped every job: outputs.count does not exist in paths-filter. Fix: jq length on the changes list.</li><li>Duplicate runs and duplicate image pushes: two workflows started on each push. Fix: trainer workflows disabled, full CI manual only, docker-push not on pull requests.</li></ul></div>
+<div><h4>Commands I used</h4><div class="cmd"><div class="cmdh"><span>Create the path workflow</span><button class="copy">Copy</button></div><pre><code>cd ~/projects/HealthCare-APP
+git pull
+ls .github/workflows
+cat &gt; .github/workflows/healthcare-path-ci.yml &lt;&lt;&#x27;EOF&#x27;
+...(the file shown below)...
+EOF</code></pre></div><div class="cmd"><div class="cmdh"><span>Check YAML, commit, push</span><button class="copy">Copy</button></div><pre><code>python3 -c &quot;import yaml,sys; yaml.safe_load(open(sys.argv[1])); print(&#x27;YAML OK&#x27;)&quot; .github/workflows/healthcare-path-ci.yml
+git add .github/workflows/healthcare-path-ci.yml
+git commit -m &quot;Add HealthCare path-based CI workflow&quot;
+git push</code></pre></div><div class="cmd"><div class="cmdh"><span>Test the path trigger (change one service only)</span><button class="copy">Copy</button></div><pre><code>echo &quot;# path test&quot; &gt;&gt; healthcare-microservices/doctor-service/README.md
+git add healthcare-microservices/doctor-service/README.md
+git commit -m &quot;Test path trigger on doctor-service&quot;
+git push</code></pre></div><div class="cmd"><div class="cmdh"><span>Make the full CI manual-only</span><button class="copy">Copy</button></div><pre><code>git diff --stat
+git add .github/workflows/healthcare-path-ci.yml
+git commit -m &quot;Make full CI manual-only; path CI handles pushes&quot;
+git push</code></pre></div><details class="yaml"><summary>Workflow file: <code>.github/workflows/healthcare-path-ci.yml</code> (exact file from the repo)</summary><div class="cmd"><div class="cmdh"><span>healthcare-path-ci.yml</span><button class="copy">Copy</button></div><pre><code>name: HealthCare Path CI - Jhansi
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - &quot;healthcare-microservices/appointment-service/**&quot;
+      - &quot;healthcare-microservices/doctor-service/**&quot;
+      - &quot;healthcare-microservices/patient-service/**&quot;
+      - &quot;healthcare-microservices/report-service/**&quot;
+      - &quot;healthcare-microservices/user-service/**&quot;
+      - &quot;.github/workflows/healthcare-path-ci.yml&quot;
+  pull_request:
+    paths:
+      - &quot;healthcare-microservices/appointment-service/**&quot;
+      - &quot;healthcare-microservices/doctor-service/**&quot;
+      - &quot;healthcare-microservices/patient-service/**&quot;
+      - &quot;healthcare-microservices/report-service/**&quot;
+      - &quot;healthcare-microservices/user-service/**&quot;
+      - &quot;.github/workflows/healthcare-path-ci.yml&quot;
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  JAVA_VERSION: &quot;17&quot;
+  SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || github.repository_owner }}
+
+jobs:
+  detect-changes:
+    name: Detect changed services
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      services: ${{ steps.service-matrix.outputs.services }}
+      service_count: ${{ steps.service-matrix.outputs.service_count }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+
+      - name: Detect changed service paths
+        id: filter
+        if: ${{ github.event_name != &#x27;workflow_dispatch&#x27; }}
+        uses: dorny/paths-filter@v3
+        timeout-minutes: 3
+        with:
+          filters: |
+            appointment-service:
+              - &quot;healthcare-microservices/appointment-service/**&quot;
+              - &quot;.github/workflows/healthcare-path-ci.yml&quot;
+            doctor-service:
+              - &quot;healthcare-microservices/doctor-service/**&quot;
+              - &quot;.github/workflows/healthcare-path-ci.yml&quot;
+            patient-service:
+              - &quot;healthcare-microservices/patient-service/**&quot;
+              - &quot;.github/workflows/healthcare-path-ci.yml&quot;
+            report-service:
+              - &quot;healthcare-microservices/report-service/**&quot;
+              - &quot;.github/workflows/healthcare-path-ci.yml&quot;
+            user-service:
+              - &quot;healthcare-microservices/user-service/**&quot;
+              - &quot;.github/workflows/healthcare-path-ci.yml&quot;
+
+      - name: Build service matrix
+        id: service-matrix
+        timeout-minutes: 1
+        env:
+          CHANGED_SERVICES: ${{ steps.filter.outputs.changes }}
+        run: |
+          if [ &quot;${{ github.event_name }}&quot; = &quot;workflow_dispatch&quot; ]; then
+            echo &#x27;services=[&quot;appointment-service&quot;,&quot;doctor-service&quot;,&quot;patient-service&quot;,&quot;report-service&quot;,&quot;user-service&quot;]&#x27; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;
+            echo &#x27;service_count=5&#x27; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;
+          else
+            echo &quot;services=${CHANGED_SERVICES:-[]}&quot; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;
+            echo &quot;service_count=$(echo &quot;${CHANGED_SERVICES:-[]}&quot; | jq length)&quot; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;
+          fi
+
+  unit-test:
+    name: Unit tests - ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.service_count != &#x27;0&#x27; }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.detect-changes.outputs.services) }}
+    defaults:
+      run:
+        working-directory: healthcare-microservices/${{ matrix.service }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        timeout-minutes: 5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Run unit tests
+        timeout-minutes: 10
+        run: mvn -B -ntp test
+
+  sonar:
+    name: Sonar analysis - ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs:
+      - detect-changes
+      - unit-test
+    if: ${{ needs.detect-changes.outputs.service_count != &#x27;0&#x27; }}
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.detect-changes.outputs.services) }}
+    defaults:
+      run:
+        working-directory: healthcare-microservices/${{ matrix.service }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21 for Sonar
+        uses: actions/setup-java@v4
+        timeout-minutes: 5
+        with:
+          distribution: temurin
+          java-version: &quot;21&quot;
+          cache: maven
+
+      - name: Run tests and Sonar analysis
+        if: ${{ env.SONAR_TOKEN != &#x27;&#x27; }}
+        timeout-minutes: 15
+        run: &gt;
+          mvn -B -ntp verify
+          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=${{ env.SONAR_ORGANIZATION }}_${{ matrix.service }}
+          -Dsonar.projectName=${{ matrix.service }}
+
+      - name: Skip Sonar analysis
+        if: ${{ env.SONAR_TOKEN == &#x27;&#x27; }}
+        timeout-minutes: 1
+        run: echo &quot;SONAR_TOKEN is not configured; skipping Sonar analysis.&quot;
+
+  docker-push:
+    name: Docker push - ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs:
+      - detect-changes
+      - unit-test
+      - sonar
+    if: ${{ needs.detect-changes.outputs.service_count != &#x27;0&#x27; &amp;&amp; github.event_name != &#x27;pull_request&#x27; }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.detect-changes.outputs.services) }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        timeout-minutes: 5
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        timeout-minutes: 5
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        timeout-minutes: 15
+        with:
+          context: ./healthcare-microservices/${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/healthcare-${{ matrix.service }}:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/healthcare-${{ matrix.service }}:latest
+</code></pre></div></details></div></div>
+<h4>Screenshots (25)</h4><div class="gallery"><figure class="shot" data-n="1"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/60-773a5b30.webp" alt="Write healthcare-path-ci.yml"></button><figcaption><span class="num">Screenshot 1</span><b>Write healthcare-path-ci.yml</b><span>cat &gt; .github/workflows/healthcare-path-ci.yml with push paths for the 5 service folders.</span></figcaption></figure><figure class="shot" data-n="2"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/62-b768efdb.webp" alt="Check and commit the path workflow"></button><figcaption><span class="num">Screenshot 2</span><b>Check and commit the path workflow</b><span>grep jobs, YAML OK, commit eeb880c with 198 insertions.</span></figcaption></figure><figure class="shot" data-n="3"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/61-0a64ccf7.webp" alt="Path test commit"></button><figcaption><span class="num">Screenshot 3</span><b>Path test commit</b><span>git add / commit / push: &#x27;Test path trigger on doctor-service&#x27; (b1dc86d).</span></figcaption></figure><figure class="shot" data-n="4"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/63-368b31a5.webp" alt="Push, then the Python edit"></button><figcaption><span class="num">Screenshot 4</span><b>Push, then the Python edit</b><span>Push eeb880c..b1dc86d. Next a small Python script changes the trigger lines in the file.</span></figcaption></figure><figure class="shot" data-n="5"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/43-e8ecd116.webp" alt="Path CI run #4 queued"></button><figcaption><span class="num">Screenshot 5</span><b>Path CI run #4 queued</b><span>Commit eeb880c queued. detect-changes decides which services to build.</span></figcaption></figure><figure class="shot" data-n="6"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/42-d12ffbfb.webp" alt="Path CI run #4 starts"></button><figcaption><span class="num">Screenshot 6</span><b>Path CI run #4 starts</b><span>&#x27;HealthCare Path CI&#x27; started with detect-changes first, then unit tests per service.</span></figcaption></figure><figure class="shot" data-n="7"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/44-656f619f.webp" alt="Path CI run #4 = Success (2m 23s)"></button><figcaption><span class="num">Screenshot 7</span><b>Path CI run #4 = Success (2m 23s)</b><span>All services were built this time because the path workflow lists its own file as a trigger.</span></figcaption></figure><figure class="shot" data-n="8"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/45-b63b8f9d.webp" alt="Docker Hub: appointment-service"></button><figcaption><span class="num">Screenshot 8</span><b>Docker Hub: appointment-service</b><span>Tags: latest. Pushed 2 minutes ago.</span></figcaption></figure><figure class="shot" data-n="9"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/46-e25f42ac.webp" alt="Docker Hub: 3 tags"></button><figcaption><span class="num">Screenshot 9</span><b>Docker Hub: 3 tags</b><span>latest, eeb880c... and 40d32abf... (SHA tags).</span></figcaption></figure><figure class="shot" data-n="10"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/47-aa1967ee.webp" alt="Duplicate runs problem"></button><figcaption><span class="num">Screenshot 10</span><b>Duplicate runs problem</b><span>Two runs for the same commit (HealthCare CI #12 and Path CI #5). Both workflows were running on every push.</span></figcaption></figure><figure class="shot" data-n="11"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/48-2fb70eaf.webp" alt="Path trigger: only doctor-service"></button><figcaption><span class="num">Screenshot 11</span><b>Path trigger: only doctor-service</b><span>I changed only doctor-service. The jobs list shows doctor-service only.</span></figcaption></figure><figure class="shot" data-n="12"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/49-2fdcda76.webp" alt="Path run #5 = Success (2m 48s)"></button><figcaption><span class="num">Screenshot 12</span><b>Path run #5 = Success (2m 48s)</b><span>Only doctor-service was built, tested, scanned and pushed.</span></figcaption></figure><figure class="shot" data-n="13"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/50-b03a6997.webp" alt="Docker Hub: doctor-service, 4 tags"></button><figcaption><span class="num">Screenshot 13</span><b>Docker Hub: doctor-service, 4 tags</b><span>Repository size 182 MB. 4 tags.</span></figcaption></figure><figure class="shot" data-n="14"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/51-ee957394.webp" alt="Docker Hub tag list"></button><figcaption><span class="num">Screenshot 14</span><b>Docker Hub tag list</b><span>latest, b1dc86d..., eeb880c..., 40d32abf...</span></figcaption></figure><figure class="shot" data-n="15"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/52-9d98046c.webp" alt="Actions list: both success"></button><figcaption><span class="num">Screenshot 15</span><b>Actions list: both success</b><span>6 workflow runs, the latest two are green.</span></figcaption></figure><figure class="shot" data-n="16"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/64-45dcad99.webp" alt="Python script: CHANGED"></button><figcaption><span class="num">Screenshot 16</span><b>Python script: CHANGED</b><span>The script replaces the &#x27;on:&#x27; block in healthcare-path-ci.yml. It printed CHANGED.</span></figcaption></figure><figure class="shot" data-n="17"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/65-f4f9d6b7.webp" alt="Make the full CI manual-only"></button><figcaption><span class="num">Screenshot 17</span><b>Make the full CI manual-only</b><span>git diff --stat, then commit 180837b &#x27;Make full CI manual-only; path CI handles pushes&#x27;.</span></figcaption></figure><figure class="shot" data-n="18"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/66-962e5655.webp" alt="Push 180837b"></button><figcaption><span class="num">Screenshot 18</span><b>Push 180837b</b><span>Pushed 180837b..4a057b7. This ended the duplicate runs.</span></figcaption></figure><figure class="shot" data-n="19"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/53-6619f8fb.webp" alt="Run #6 queued"></button><figcaption><span class="num">Screenshot 19</span><b>Run #6 queued</b><span>Run #6 &#x27;Test path trigger on doctor-service&#x27; for commit 4a057b7. Only the Path CI ran this time.</span></figcaption></figure><figure class="shot" data-n="20"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/54-b8331440.webp" alt="Run #6 in progress"></button><figcaption><span class="num">Screenshot 20</span><b>Run #6 in progress</b><span>detect-changes done, unit test and sonar for doctor-service.</span></figcaption></figure><figure class="shot" data-n="21"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/55-aae5eef8.webp" alt="Run #6: Docker push running"></button><figcaption><span class="num">Screenshot 21</span><b>Run #6: Docker push running</b><span>docker push for doctor-service is the last job.</span></figcaption></figure><figure class="shot" data-n="22"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/56-04baa80d.webp" alt="Run #6 = Success (2m 33s)"></button><figcaption><span class="num">Screenshot 22</span><b>Run #6 = Success (2m 33s)</b><span>The duplicate runs are gone. One workflow, one run.</span></figcaption></figure><figure class="shot" data-n="23"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/57-c0578976.webp" alt="Docker Hub: 5 tags, 200.6 MB"></button><figcaption><span class="num">Screenshot 23</span><b>Docker Hub: 5 tags, 200.6 MB</b><span>doctor-service now has 5 tags. Size 200.6 MB.</span></figcaption></figure><figure class="shot" data-n="24"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/59-886994bb.webp" alt="Docker Hub: tag with 4a057b76"></button><figcaption><span class="num">Screenshot 24</span><b>Docker Hub: tag with 4a057b76</b><span>New tag 4a057b76... on top of latest.</span></figcaption></figure><figure class="shot" data-n="25"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/58-309142c9.webp" alt="SonarCloud: doctor-service re-scanned"></button><figcaption><span class="num">Screenshot 25</span><b>SonarCloud: doctor-service re-scanned</b><span>doctor-service was analysed again (15:32 run). Passed.</span></figcaption></figure></div></section><section class="stage reveal" id="stage-5" style="--c:#38bdf8">
+<div class="stagehead"><div class="badge">5</div><div><h2>Stage 5 · Self-hosted runner on AWS EC2</h2><p class="goal"><b>Goal:</b> Run a job on my own server instead of a GitHub-hosted machine.</p></div></div>
+<div class="cols"><div><h4>What I did, step by step</h4><ol class="steps"><li>Started an EC2 instance github-runner-java (t3.micro, region ap-south-1 Mumbai, Ubuntu 24.04 LTS).</li><li>Logged in over SSH and installed Git, curl, unzip, OpenJDK 17, Maven and Docker.</li><li>Fixed &quot;docker permission denied&quot; by adding the ubuntu user to the docker group and logging in again.</li><li>Checked the repo settings for safety: a public repo with a self-hosted runner is risky, so fork pull requests need approval (&quot;Require approval for all external contributors&quot;) and the workflow token is read-only.</li><li>Downloaded the GitHub runner (version 2.338.2), registered it with name ec2-java-build and label java-build, and installed it as a service (svc.sh). The Runners page showed it as Idle.</li><li>Wrote healthcare-selfhosted-ci.yml with runs-on: [self-hosted, linux, java-build]. Manual start only. Committed ac65b24.</li><li>First attempt failed with &quot;No space left on device&quot;. I freed space and grew the disk from 8 to 20 GiB (growpart, resize2fs), then re-ran.</li><li>Run #1 (attempt 2): Success in 1m 33s. The runner page showed the active job and then 29 s. Run #2: Success in 35 s.</li><li>At the end the runner shows Offline because the EC2 machine is switched off to save cost.</li></ol>
+<div class="why"><b>Why this matters:</b> A self-hosted runner gives control of the machine, tools and cost. The label java-build routes the job to my server. On a public repo it must be locked down: manual start only, approval for outside contributors, read-only token, and the server stopped when idle.</div>
+<h4>Errors and troubleshooting</h4><ul class="probs"><li>java and mvn not found on the new server: ran the install as its own command.</li><li>Docker permission denied: usermod -aG docker ubuntu, then log in again.</li><li>No space left on device: the 8 GiB disk was full after installs. Grew it to 20 GiB with growpart and resize2fs.</li></ul></div>
+<div><h4>Commands I used</h4><div class="cmd"><div class="cmdh"><span>Install tools on EC2</span><button class="copy">Copy</button></div><pre><code>java -version
+mvn -v
+sudo apt install -y git curl unzip openjdk-17-jdk maven
+sudo apt install -y docker.io docker-buildx
+sudo systemctl enable --now docker</code></pre></div><div class="cmd"><div class="cmdh"><span>Let the ubuntu user run Docker</span><button class="copy">Copy</button></div><pre><code>docker run hello-world      # permission denied
+sudo usermod -aG docker ubuntu
+exit                          # log out, log in again
+docker run hello-world      # works</code></pre></div><div class="cmd"><div class="cmdh"><span>Download the runner</span><button class="copy">Copy</button></div><pre><code>mkdir -p ~/actions-runner &amp;&amp; cd ~/actions-runner
+VER=$(curl -s https://api.github.com/repos/actions/runner/releases/latest | grep &#x27;&quot;tag_name&quot;&#x27; | cut -d &#x27;&quot;&#x27; -f4 | tr -d v)
+echo $VER
+curl -o runner.tar.gz -L https://github.com/actions/runner/releases/download/v$VER/actions-runner-linux-x64-$VER.tar.gz
+tar xzf runner.tar.gz
+ls</code></pre></div><div class="cmd"><div class="cmdh"><span>Register and start as a service (the token comes from the GitHub &quot;Add new self-hosted runner&quot; page; never share it)</span><button class="copy">Copy</button></div><pre><code>./config.sh --url https://github.com/Jhansi-112/HealthCare-APP --token &lt;registration-token-from-GitHub&gt;
+# runner name: ec2-java-build    label: java-build
+sudo ./svc.sh install
+sudo ./svc.sh start
+sudo ./svc.sh status</code></pre></div><div class="cmd"><div class="cmdh"><span>Workflow file: commit and push</span><button class="copy">Copy</button></div><pre><code>python3 -c &quot;import yaml,sys; yaml.safe_load(open(sys.argv[1])); print(&#x27;YAML OK&#x27;)&quot; .github/workflows/healthcare-selfhosted-ci.yml
+git add .github/workflows/healthcare-selfhosted-ci.yml
+git commit -m &quot;Add manual workflow that runs on the self-hosted EC2 runner&quot;
+git push</code></pre></div><details class="yaml"><summary>Workflow file: <code>.github/workflows/healthcare-selfhosted-ci.yml</code> (exact file from the repo)</summary><div class="cmd"><div class="cmdh"><span>healthcare-selfhosted-ci.yml</span><button class="copy">Copy</button></div><pre><code>name: HealthCare Self-Hosted CI - Jhansi
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-on-ec2:
+    name: Build and test on EC2 runner
+    runs-on: [self-hosted, linux, java-build]
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: healthcare-microservices/doctor-service
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+
+      - name: Show runner details
+        timeout-minutes: 2
+        run: |
+          echo &quot;Running on host: $(hostname)&quot;
+          whoami
+          java -version
+          mvn -v
+          docker --version
+
+      - name: Run unit tests
+        timeout-minutes: 10
+        run: mvn -B -ntp test
+
+      - name: Build Docker image
+        timeout-minutes: 10
+        run: docker build -t doctor-service:selfhosted .
+</code></pre></div></details></div></div>
+<h4>Screenshots (21)</h4><div class="gallery"><figure class="shot" data-n="1"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/67-44588d12.webp" alt="EC2 instance running"></button><figcaption><span class="num">Screenshot 1</span><b>EC2 instance running</b><span>t3.micro instance &#x27;github-runner-java&#x27; is Running in Mumbai (ap-south-1). Account number and public IP are hidden.</span></figcaption></figure><figure class="shot" data-n="2"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/69-16c98190.webp" alt="java and mvn not found"></button><figcaption><span class="num">Screenshot 2</span><b>java and mvn not found</b><span>java and mvn were missing, so I installed git, curl, unzip, OpenJDK 17 and Maven with apt.</span></figcaption></figure><figure class="shot" data-n="3"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/71-a6073696.webp" alt="Java, Maven, Docker install"></button><figcaption><span class="num">Screenshot 3</span><b>Java, Maven, Docker install</b><span>Java 17.0.20.1 and Maven 3.8.7 found. Then sudo apt install -y docker.io docker-buildx.</span></figcaption></figure><figure class="shot" data-n="4"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/70-a5b80193.webp" alt="Docker permission denied"></button><figcaption><span class="num">Screenshot 4</span><b>Docker permission denied</b><span>docker run hello-world gave &#x27;permission denied&#x27;. I added the user to the docker group with usermod, logged out and in again.</span></figcaption></figure><figure class="shot" data-n="5"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/72-c94fced0.webp" alt="Docker works for ubuntu user"></button><figcaption><span class="num">Screenshot 5</span><b>Docker works for ubuntu user</b><span>docker run hello-world pulled the image and printed Hello from Docker!.</span></figcaption></figure><figure class="shot" data-n="6"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/73-6f4415b2.webp" alt="Fork pull request approval"></button><figcaption><span class="num">Screenshot 6</span><b>Fork pull request approval</b><span>Settings &gt; Actions: &#x27;Require approval for all external contributors&#x27; is selected. This protects the self-hosted runner.</span></figcaption></figure><figure class="shot" data-n="7"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/photo-3f4fbdcc.webp" alt="Workflow permissions (photo)"></button><figcaption><span class="num">Phone photo 7</span><b>Workflow permissions (photo)</b><span>Settings &gt; Actions &gt; Workflow permissions: &#x27;Read repository contents and packages permissions&#x27; is selected. The workflow token is read-only.</span></figcaption></figure><figure class="shot" data-n="8"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/74-d81b2fac.webp" alt="New self-hosted runner page"></button><figcaption><span class="num">Screenshot 8</span><b>New self-hosted runner page</b><span>GitHub warns that self-hosted runners on public repos are not recommended. I chose Linux / x64.</span></figcaption></figure><figure class="shot" data-n="9"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/75-ae9cae04.webp" alt="Download the runner"></button><figcaption><span class="num">Screenshot 9</span><b>Download the runner</b><span>mkdir actions-runner, curl the runner package (version 2.338.2), tar xzf, ls shows config.sh and run.sh.</span></figcaption></figure><figure class="shot" data-n="10"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/76-12ef69a1.webp" alt="Register the runner"></button><figcaption><span class="num">Screenshot 10</span><b>Register the runner</b><span>config.sh asked for the runner name (ec2-java-build) and label (java-build). Runner added, settings saved.</span></figcaption></figure><figure class="shot" data-n="11"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/77-6c75d331.webp" alt="Runner service is running"></button><figcaption><span class="num">Screenshot 11</span><b>Runner service is running</b><span>svc.sh status: active (running). The runner connected to GitHub and listens for jobs (version 2.338.2).</span></figcaption></figure><figure class="shot" data-n="12"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/78-7ab478aa.webp" alt="Runner is Idle"></button><figcaption><span class="num">Screenshot 12</span><b>Runner is Idle</b><span>Runners page: ec2-java-build, labels self-hosted Linux X64 java-build, status Idle.</span></figcaption></figure><figure class="shot" data-n="13"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/85-4da4b337.webp" alt="Write the self-hosted workflow"></button><figcaption><span class="num">Screenshot 13</span><b>Write the self-hosted workflow</b><span>cat &gt; .github/workflows/healthcare-selfhosted-ci.yml with runs-on: [self-hosted, linux, java-build].</span></figcaption></figure><figure class="shot" data-n="14"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/86-4f64521a.webp" alt="Commit ac65b24 and push"></button><figcaption><span class="num">Screenshot 14</span><b>Commit ac65b24 and push</b><span>YAML OK, commit ac65b24 &#x27;Add manual workflow that runs on the self-hosted EC2 runner&#x27; (37 insertions). Pushed 4a057b7..ac65b24.</span></figcaption></figure><figure class="shot" data-n="15"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/79-62308c62.webp" alt="Run #1 queued on EC2"></button><figcaption><span class="num">Screenshot 15</span><b>Run #1 queued on EC2</b><span>HealthCare Self-Hosted CI run #1 started manually. Job: Build and test on EC2 runner.</span></figcaption></figure><figure class="shot" data-n="16"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/82-cbe18009.webp" alt="Runner busy"></button><figcaption><span class="num">Screenshot 16</span><b>Runner busy</b><span>On the runner page the Active Job shows the workflow running on ec2-java-build.</span></figcaption></figure><figure class="shot" data-n="17"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/83-14a2933a.webp" alt="Runner job done (29 s)"></button><figcaption><span class="num">Screenshot 17</span><b>Runner job done (29 s)</b><span>The job on the runner finished in 29 s.</span></figcaption></figure><figure class="shot" data-n="18"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/80-0e830b03.webp" alt="Run #1 = Success (1m 33s)"></button><figcaption><span class="num">Screenshot 18</span><b>Run #1 = Success (1m 33s)</b><span>Latest attempt #2 passed. The first attempt had failed with &#x27;No space left on device&#x27;, so I made the disk bigger (8 to 20 GiB).</span></figcaption></figure><figure class="shot" data-n="19"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/81-76f666b5.webp" alt="Workflow page"></button><figcaption><span class="num">Screenshot 19</span><b>Workflow page</b><span>One run of &#x27;HealthCare Self-Hosted CI - Jhansi&#x27;, 1m 33s. The Run workflow button is for starting it by hand.</span></figcaption></figure><figure class="shot" data-n="20"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/84-678a6aa7.webp" alt="Run #2 = Success (35 s)"></button><figcaption><span class="num">Screenshot 20</span><b>Run #2 = Success (35 s)</b><span>The second run took 35 s.</span></figcaption></figure><figure class="shot" data-n="21"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/88-6bf8ec42.webp" alt="Runner Offline"></button><figcaption><span class="num">Screenshot 21</span><b>Runner Offline</b><span>At the end the runner shows Offline, because the EC2 machine is not running.</span></figcaption></figure></div></section><section class="stage reveal" id="stage-6" style="--c:#f87171">
+<div class="stagehead"><div class="badge">6</div><div><h2>Stage 6 · README, Jira link and wrap-up</h2><p class="goal"><b>Goal:</b> Document the work and connect the code to the tracker.</p></div></div>
+<div class="cols"><div><h4>What I did, step by step</h4><ol class="steps"><li>Wrote the project README and pushed it (commit af7a914, 180 insertions).</li><li>Created branch CP-1-ci-pipeline-health-care-app, committed &quot;CP-1 Link Jira epic in README&quot; and pushed with git push -u origin.</li><li>Opened pull request #3 and merged it. Jira (CP-1, Development panel) shows the pull request as MERGED.</li><li>The repo page shows 24 commits and the latest merge commit. The fork compare page shows 20 commits and 45 files changed against the trainer&#x27;s repo.</li></ol>
+<div class="why"><b>Why this matters:</b> Putting the Jira key (CP-1) in the branch name and commit message lets Jira show the branch, commit and pull request on the ticket. That is traceability from idea to code.</div>
+</div>
+<div><h4>Commands I used</h4><div class="cmd"><div class="cmdh"><span>Commit the README</span><button class="copy">Copy</button></div><pre><code>git status --short
+git add README.md
+git commit -m &quot;Add project README: pipeline, setup, results, problems and fixes&quot;
+git push</code></pre></div><div class="cmd"><div class="cmdh"><span>Branch named after the Jira ticket</span><button class="copy">Copy</button></div><pre><code>git diff --stat
+git add README.md
+git commit -m &quot;CP-1 Link Jira epic in README&quot;
+git push -u origin CP-1-ci-pipeline-health-care-app</code></pre></div></div></div>
+<h4>Screenshots (7)</h4><div class="gallery"><figure class="shot" data-n="1"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/87-3308882e.webp" alt="README commit af7a914"></button><figcaption><span class="num">Screenshot 1</span><b>README commit af7a914</b><span>Commit af7a914 &#x27;Add project README: pipeline, setup, results, problems and fixes&#x27; (180 insertions). Pushed ac65b24..af7a914.</span></figcaption></figure><figure class="shot" data-n="2"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/89-e82f2da7.webp" alt="Repo page"></button><figcaption><span class="num">Screenshot 2</span><b>Repo page</b><span>HealthCare-APP is Public, forked from the trainer&#x27;s repo. 22 commits. Latest commit: Add project README.</span></figcaption></figure><figure class="shot" data-n="3"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/90-13072de7.webp" alt="Jira branch and push"></button><figcaption><span class="num">Screenshot 3</span><b>Jira branch and push</b><span>git commit &#x27;CP-1 Link Jira epic in README&#x27; on branch CP-1-ci-pipeline-health-care-app, then git push -u origin.</span></figcaption></figure><figure class="shot" data-n="4"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/91-c5e9731e.webp" alt="Jira sees the pull request"></button><figcaption><span class="num">Screenshot 4</span><b>Jira sees the pull request</b><span>Jira CP-1 &gt; Development shows pull request #3 &#x27;CP-1 Link Jira epic in README&#x27; as MERGED.</span></figcaption></figure><figure class="shot" data-n="5"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/photo-4e49f64e.webp" alt="Branches page (photo)"></button><figcaption><span class="num">Phone photo 5</span><b>Branches page (photo)</b><span>master is the default branch. Branch CP-1-ci-pipeline-health-care-app is linked to pull request #3.</span></figcaption></figure><figure class="shot" data-n="6"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/photo-92eafc65.webp" alt="Repo after merge (photo)"></button><figcaption><span class="num">Phone photo 6</span><b>Repo after merge (photo)</b><span>Merge pull request #3 from Jhansi-112/CP-1-ci-pipeline-health-care-app. 24 commits on the repo page.</span></figcaption></figure><figure class="shot" data-n="7"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/photo-294802dc.webp" alt="Fork vs trainer repo (photo)"></button><figcaption><span class="num">Phone photo 7</span><b>Fork vs trainer repo (photo)</b><span>Comparing the trainer&#x27;s repo and my fork: 20 commits and 45 files changed. Able to merge.</span></figcaption></figure></div></section>
+
+<section id="problems" class="reveal">
+<h2 class="sec">All problems and fixes<small>The troubleshooting table</small></h2>
+<div class="tw"><table><tr><th>#</th><th>Problem</th><th>Cause</th><th>Fix</th></tr>
+<tr><td>1</td><td><code>NO_PUBKEY</code> when installing Docker</td><td>Several commands pasted together, so the key file was not saved</td><td>Re-downloaded the key, checked the file, added the source again</td></tr>
+<tr><td>2</td><td><code>git push</code>: Password authentication is not supported</td><td>Account password used instead of a token</td><td>Cleared cached login (<code>git credential-cache exit</code>), pushed with a token</td></tr>
+<tr><td>3</td><td>Path workflow skipped every job</td><td>The trainer's file read <code>outputs.count</code>, which paths-filter does not have</td><td>Count the <code>changes</code> list with <code>jq length</code></td></tr>
+<tr><td>4</td><td>Sonar failed: <code>invalid header value</code></td><td>Hidden line break in the SONAR_TOKEN secret</td><td>Saved the secret again as one clean line, re-ran the jobs</td></tr>
+<tr><td>5</td><td>Sonar needs a newer Java</td><td>Scanner needs JDK 21, app builds on 17</td><td>Sonar job uses JDK 21 only</td></tr>
+<tr><td>6</td><td>Duplicate runs and duplicate image pushes</td><td>Two workflows started on every push</td><td>Disabled the trainer's two, made the full pipeline manual only (commit 180837b)</td></tr>
+<tr><td>7</td><td>Images pushed on pull requests</td><td><code>docker-push</code> had no event check</td><td><code>if: github.event_name != 'pull_request'</code></td></tr>
+<tr><td>8</td><td>Build folders showed in Git</td><td>No <code>.gitignore</code></td><td>Added <code>.gitignore</code></td></tr>
+<tr><td>9</td><td>Sonar Quality Gate "Not computed"</td><td>First analysis has nothing to compare</td><td>Expected; Passed on later runs</td></tr>
+<tr><td>10</td><td><code>java</code> and <code>mvn</code> not found on EC2</td><td>Tools were not installed yet</td><td><code>sudo apt install -y git curl unzip openjdk-17-jdk maven</code></td></tr>
+<tr><td>11</td><td><code>docker</code> permission denied on EC2</td><td>User not in the docker group</td><td><code>sudo usermod -aG docker ubuntu</code>, log in again</td></tr>
+<tr><td>12</td><td>Runner job: <code>No space left on device</code></td><td>8 GiB disk full</td><td>Freed space, grew the volume to 20 GiB (<code>growpart</code>, <code>resize2fs</code>)</td></tr>
+<tr><td>13</td><td>Typo in the repo name</td><td>Original fork name was misspelled</td><td>Renamed to HealthCare-APP</td></tr>
+</table></div>
+<h3 style="margin-top:26px">Known limits (honest list)</h3>
+<ul style="color:var(--mut)"><li>Coverage shows 0% because there is one small test per service and no coverage report yet.</li><li>The Sonar Quality Gate does not block the pipeline yet.</li><li>user-service has one Sonar issue (<code>http.csrf().disable()</code>) flagged for review. I did not change the code.</li><li>Run #2 on the EC2 runner (35 s) was faster than run #1 (1m 33s), most likely because Maven files were already downloaded.</li></ul>
+<h3>Next steps</h3>
+<ul style="color:var(--mut)"><li>Fail the pipeline when the Sonar Quality Gate fails.</li><li>Add a test coverage report.</li><li>Add dependency scanning (for example Snyk).</li><li>Use ephemeral runners and clean old Docker images.</li><li>Add CD: deploy to Kubernetes.</li></ul>
+</section>
+
+<section id="qa" class="reveal">
+<h2 class="sec">Interview Q&amp;A<small>Short answers based on what I actually built</small></h2>
+<details class="qa"><summary>What does your pipeline do?</summary><p>On a push it finds which services changed, runs unit tests for them in parallel, scans each with SonarCloud, builds a Docker image per service and pushes it to Docker Hub tagged with the commit SHA and latest.</p></details>
+<details class="qa"><summary>Why a matrix?</summary><p>One job definition runs for all 5 services in parallel. Less YAML and faster feedback. With <code>fail-fast: false</code> I see every service's result in one run.</p></details>
+<details class="qa"><summary>How does the path-based pipeline work?</summary><p>A detect-changes job uses dorny/paths-filter. It outputs the changed services as JSON. Later jobs use <code>fromJSON</code> for their matrix and skip when the count is 0. The trainer's version read a count output that does not exist, so I used <code>jq length</code>.</p></details>
+<details class="qa"><summary>Tell me about a failure you fixed.</summary><p>Sonar failed with "invalid header value". Reading the log showed the scanner could not build its request. The cause was a hidden line break pasted into the SONAR_TOKEN secret. I saved it again as one clean line and re-ran the jobs: Success.</p></details>
+<details class="qa"><summary>How do you keep secrets safe?</summary><p>They are GitHub repository secrets, used only as <code>${{ secrets.NAME }}</code>. I test tokens with <code>read -s</code> so they are not echoed, then <code>unset</code> them. Docker uses an access token, not the account password.</p></details>
+<details class="qa"><summary>Why tag images with the commit SHA?</summary><p>It links every image to the exact code. I can roll back or investigate by SHA. latest only says "newest".</p></details>
+<details class="qa"><summary>Why did runs happen twice, and how did you fix it?</summary><p>Two workflows listened to the same push (HealthCare CI #12 and Path CI #5). I disabled the trainer's workflows, made the full pipeline manual only and kept the path pipeline for pushes. Run #6 then ran only once.</p></details>
+<details class="qa"><summary>What is a self-hosted runner and what are the risks?</summary><p>It is my own machine that runs workflow jobs. Risk: on a public repo, a pull request from a fork could run code on it. I made the runner workflow manual only, required approval for external contributors, kept the token read-only and stop the EC2 server when idle.</p></details>
+<details class="qa"><summary>What went wrong on the EC2 runner?</summary><p>Tools were missing, Docker had a permission error, and the first job failed with "No space left on device". I installed the tools, added the user to the docker group and grew the disk from 8 to 20 GiB.</p></details>
+<details class="qa"><summary>What does SonarCloud tell you here?</summary><p>All 5 projects pass the Quality Gate. user-service has a Security rating D with 1 issue: disabling CSRF protection, flagged for review.</p></details>
+<details class="qa"><summary>CI versus CD?</summary><p>CI builds and tests every change. CD delivers or deploys what CI produced. My project is CI and the image push. Deployment to Kubernetes is the next step.</p></details>
+<details class="qa"><summary>How did you use Jira?</summary><p>Epic CP-1 with one ticket per stage. Branch <code>CP-1-ci-pipeline-health-care-app</code> and pull request #3 show up on the ticket.</p></details>
+<details class="qa"><summary>What would you improve?</summary><p>Fail on a bad Quality Gate, add a coverage report, scan dependencies, use ephemeral runners, clean old images and add CD.</p></details>
+</section>
+
+<section class="reveal"><h2 class="sec">More phone photos<small>Extra photos of my screen taken while working. They repeat screens shown above.</small></h2>
+<div class="gallery" style="--c:#22d3ee"><figure class="shot" data-n="1"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/photo-1233d8f6.webp" alt="Self-hosted run #1 (photo)"></button><figcaption><span class="num">Phone photo 1</span><b>Self-hosted run #1 (photo)</b><span>Same screen as the screenshot: HealthCare Self-Hosted CI #1 Success.</span></figcaption></figure><figure class="shot" data-n="2"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/photo-a9356ca8.webp" alt="Runner idle (photo)"></button><figcaption><span class="num">Phone photo 2</span><b>Runner idle (photo)</b><span>Runners page: ec2-java-build is Idle.</span></figcaption></figure><figure class="shot" data-n="3"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/photo-addcac54.webp" alt="Runner has no job (photo)"></button><figcaption><span class="num">Phone photo 3</span><b>Runner has no job (photo)</b><span>Runner page: &#x27;There are currently no running jobs&#x27;.</span></figcaption></figure><figure class="shot" data-n="4"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/photo-568f124a.webp" alt="Runner registered (photo)"></button><figcaption><span class="num">Phone photo 4</span><b>Runner registered (photo)</b><span>Runners page right after registration.</span></figcaption></figure><figure class="shot" data-n="5"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/photo-4a9f0030.webp" alt="Actions list (photo)"></button><figcaption><span class="num">Phone photo 5</span><b>Actions list (photo)</b><span>Actions list with the path workflow runs.</span></figcaption></figure><figure class="shot" data-n="6"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/photo-5a7946e9.webp" alt="SonarCloud first analysis (photo)"></button><figcaption><span class="num">Phone photo 6</span><b>SonarCloud first analysis (photo)</b><span>SonarCloud projects, Quality Gate Not computed on the first analysis.</span></figcaption></figure><figure class="shot" data-n="7"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/photo-7e9d5edd.webp" alt="Sonar error (photo)"></button><figcaption><span class="num">Phone photo 7</span><b>Sonar error (photo)</b><span>The Sonar job error log on the screen.</span></figcaption></figure><figure class="shot" data-n="8"><button class="zoom" aria-label="Open image"><img loading="lazy" src="img/photo-911bc179.webp" alt="Run #9 failure (photo)"></button><figcaption><span class="num">Phone photo 8</span><b>Run #9 failure (photo)</b><span>Run #9 with the failed Sonar matrix.</span></figcaption></figure></div></section>
+
+<footer>
+<p>Built by <b>Jhansi Bukke</b> · Hyderabad, India · DevOps / SRE</p>
+<p><a href="https://github.com/Jhansi-112/HealthCare-APP" target="_blank" rel="noopener">github.com/Jhansi-112/HealthCare-APP</a></p>
+<p style="font-size:12px">Private details (passwords, tokens, IP addresses, account numbers, key files) are not on this page. Screenshots were cropped and blurred where needed.</p>
+</footer>
+</main>
+<div id="lb"><button aria-label="Close">×</button><img alt=""><p></p></div>
+<script>
+(function(){
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in')}})},{threshold:.06});
+document.querySelectorAll('.reveal').forEach(function(x){io.observe(x)});
+setTimeout(function(){document.querySelectorAll('.reveal').forEach(function(x){x.classList.add('in')})},2500);
+var lb=document.getElementById('lb'),li=lb.querySelector('img'),lp=lb.querySelector('p');
+document.addEventListener('click',function(e){
+ var z=e.target.closest('.zoom');
+ if(z){var f=z.closest('figure');li.src=z.querySelector('img').src;lp.textContent=f.querySelector('figcaption').innerText;lb.classList.add('on');return}
+ if(e.target.closest('#lb')){lb.classList.remove('on')}
+ var c=e.target.closest('.copy');
+ if(c){var t=c.closest('.cmd').querySelector('code').innerText;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){c.textContent='Copied'}).catch(function(){c.textContent='Select and copy'});
+  setTimeout(function(){c.textContent='Copy'},1500)}
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')lb.classList.remove('on')});
+})();
+</script>
+</body>
+</html>
