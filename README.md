@@ -2,9 +2,7 @@
 
 <img src="assets/diagrams/architecture-animated.svg" alt="HealthCare-APP CI pipeline architecture" width="100%">
 
-<h1>HealthCare-APP · CI Pipeline for Java Microservices</h1>
-
-<h3>One push to GitHub builds, tests, scans and packages 5 Spring Boot services, with no manual step.</h3>
+# HealthCare-APP: CI Pipeline for Java Microservices with GitHub Actions
 
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
 ![Java 17](https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
@@ -18,54 +16,57 @@
 
 </div>
 
-> **Documented from my own run.** I designed, implemented, debugged and verified this pipeline myself. Every metric, error and fix below comes from my screenshots, logs and commit history.
-
----
-
-<img src="assets/diagrams/sec-2.svg" width="100%" alt="section 2">
-
-## 2. Executive Summary
+**This guide shows how I built a complete Continuous Integration pipeline for a monorepo with 5 Spring Boot microservices. One push to GitHub builds each changed service, runs its unit tests, scans it with SonarCloud and pushes a Docker image to Docker Hub. A self-hosted runner on AWS EC2 runs one extra job. Every step, command, error and fix below comes from my own run, with screenshots.**
 
 <img src="assets/diagrams/kpi.svg" width="100%" alt="Key metrics">
 
-| | |
-|---|---|
-| 🎯 **Scope** | CI pipeline for a monorepo with 5 Spring Boot services (`appointment`, `doctor`, `patient`, `report`, `user`): build, unit test, code-quality scan, Docker image push, and a self-hosted runner job. |
-| 🧩 **Architecture pattern** | Event-driven GitHub Actions. Dynamic matrix per changed service. Quality gates with `needs`. Immutable image tags. Manual-only self-hosted job. |
-| ⏱️ **Verified metrics** | 15 green jobs in one full run (5 tests, 5 Sonar scans, 5 image pushes): **2 m 37 s** (run #10). Path run for one service: **2 m 33 s** to **2 m 48 s**. Self-hosted job: **1 m 33 s** first pass, **35 s** second run. Local Maven build: **14.804 s**. |
-| ☁️ **Cloud & runtime** | GitHub-hosted `ubuntu-latest` runners. Self-hosted runner `ec2-java-build` on AWS EC2 `t3.micro`, Ubuntu 24.04, runner 2.338.2, disk 8 → 20 GiB. Java 17 (Sonar on JDK 21). |
-| 🔐 **Security controls** | GitHub secrets for tokens. Read-only `GITHUB_TOKEN`. Fork pull requests need approval. No image push on pull requests. Tokens tested with `read -s`. `.gitignore` for build output. |
-| 🔗 **Traceability** | Jira epic **CP-1**. Branch `CP-1-ci-pipeline-health-care-app`. Commit `CP-1 Link Jira epic in README`. Pull request #3 merged. Image tag = commit SHA. |
+<a id="toc"></a>
+## 📋 Table of Contents
+
+- [Overview](#overview)
+- [Architecture Overview](#architecture)
+- [Pipeline Flow](#flow)
+- [Prerequisites](#prerequisites)
+- [Project Structure](#structure)
+- [Design Decisions](#decisions)
+- [Git, Jira and Security](#git-security)
+- [Implementation Steps](#steps)
+  - [Step 1: Accounts and repository](#step-1)
+  - [Step 2: Local toolchain and manual build](#step-2)
+  - [Step 3: Secrets and variables](#step-3)
+  - [Step 4: First CI workflow](#step-4)
+  - [Step 5: Docker push to Docker Hub](#step-5)
+  - [Step 6: Path-based CI and the duplicate-run fix](#step-6)
+  - [Step 7: Self-hosted runner on AWS EC2](#step-7)
+  - [Step 8: README, Jira link and wrap-up](#step-8)
+- [Troubleshooting](#troubleshooting)
+- [Verified Results](#results)
+- [Success](#success)
+- [Author](#author)
 
 ---
 
-<img src="assets/diagrams/sec-3.svg" width="100%" alt="section 3">
+<a id="overview"></a>
+<img src="assets/diagrams/sec-2.svg" width="100%" alt="Overview">
 
-## 3. Problem Statement & Production Design Decisions
+## 🎯 Overview
 
-**Problem.** Five services in one repo. Building, testing and packaging them by hand is slow and easy to get wrong. Bugs are found late. A change in one service should not cost a rebuild of all five. Credentials must never live in code.
+This project automates the path from a code change to a tested, scanned and packaged service. It includes:
 
-| Decision | Why I chose it |
-|---|---|
-| **Matrix over 5 services** | Tests run in parallel. Total time is the slowest service, not the sum. |
-| **`fail-fast: false`** | A failure in one service does not hide the results of the others. |
-| **`timeout-minutes` on jobs and steps** | A hung step cannot burn build minutes. |
-| **Maven cache (`cache: maven`)** | Dependencies are restored, not downloaded again. |
-| **`needs` gates** | Order is tests → Sonar → image. Broken code never reaches the registry. |
-| **Sonar on JDK 21** | The scanner needs a newer Java than the app (Java 17). |
-| **Tags: commit SHA + `latest`** | SHA is immutable and traceable. `latest` is a moving pointer for convenience. |
-| **`if: github.event_name != 'pull_request'` on image push** | Unreviewed code never pushes an image. |
-| **Path filter + `jq length`** | Only changed services build. A count of `0` skips every job. |
-| **Full pipeline is manual-only** | Removes duplicate runs once the path workflow handles pushes. |
-| **Read-only `GITHUB_TOKEN`** | Least privilege. A compromised step cannot write to the repo. |
-| **Self-hosted runner: manual trigger, label `java-build`** | A public repo plus a self-hosted runner is a risk. Only a manual run, from me, can reach the server. |
-| **Multi-stage Dockerfile** | The final image has the JRE and the jar only, not Maven or the sources. |
+- **Automation**: GitHub Actions runs the workflow on every push or pull request that changes a service.
+- **Parallel testing**: a matrix runs the unit tests of 5 services at the same time with Maven and Java 17.
+- **Code quality**: SonarCloud scans each service. The scan starts only after the tests pass.
+- **Packaging**: a multi-stage Docker build makes one image per service.
+- **Registry**: images go to Docker Hub with two tags, the commit SHA and `latest`.
+- **Smart triggers**: a path filter builds only the services whose folders changed.
+- **Own runner**: a self-hosted runner on AWS EC2 runs a manual job.
+- **Tracking**: Jira epic CP-1 is linked to the branch, the commit and the pull request.
+- **Security**: tokens live in GitHub Secrets and the workflow token is read-only.
 
----
+<a id="architecture"></a>
+<img src="assets/diagrams/sec-3.svg" width="100%" alt="Architecture Overview">
 
-<img src="assets/diagrams/sec-4.svg" width="100%" alt="section 4">
-
-## 4. Architecture
+## 🏗️ Architecture Overview
 
 ```mermaid
 flowchart LR
@@ -107,13 +108,20 @@ flowchart LR
   GH -.->|manual run: healthcare-selfhosted-ci.yml| RUN --> JOB
 ```
 
-<div align="center">
+### Components
 
-<img src="assets/diagrams/architecture-animated.svg" alt="Animated architecture banner" width="100%">
+| Component | Role in the pipeline |
+|---|---|
+| **GitHub repo** `HealthCare-APP` | Holds the code and the workflows. Default branch `master`. |
+| **GitHub Actions** | Runs detect-changes, unit-test, sonar and docker-push. |
+| **Maven + Java 17** | Builds and tests each Spring Boot service. |
+| **SonarCloud** | One project per service: `jhansi-112_<service>`. |
+| **Docker + Docker Hub** | Multi-stage image per service, tags SHA and `latest`. |
+| **AWS EC2 `t3.micro`** | Hosts the self-hosted runner `ec2-java-build` (label `java-build`). |
+| **Jira** | Epic CP-1 tracks the work. |
+| **GitHub Secrets** | `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `SONAR_TOKEN`, variable `SONAR_ORGANIZATION`. |
 
-</div>
-
-### Workflow / component matrix
+### Workflow matrix
 
 | File | Trigger | Jobs | Runs on | Status |
 |---|---|---|---|---|
@@ -123,60 +131,120 @@ flowchart LR
 | `java-services-ci.yml` | Push (inherited baseline) | Baseline build and Sonar | `ubuntu-latest` | **Disabled** legacy baseline configuration |
 | `java-services-path-ci.yml` | Push (inherited baseline) | Baseline path-based build | `ubuntu-latest` | **Disabled** legacy baseline configuration |
 
----
+<a id="flow"></a>
+<img src="assets/diagrams/sec-4.svg" width="100%" alt="Pipeline Flow">
 
-<img src="assets/diagrams/sec-5.svg" width="100%" alt="section 5">
-
-## 5. End-to-End Execution Flow
+## 🔄 Pipeline Flow
 
 <img src="assets/diagrams/pipeline-rail.svg" width="100%" alt="Pipeline rail">
 
 1. **Trigger.** I push a commit that changes a service folder (or the path workflow file). A pull request with the same paths also triggers it. A manual run is possible.
 2. **detect-changes.** `dorny/paths-filter@v3` compares the changed files with one filter per service. A short script turns the result into a JSON list and counts it with `jq length`. A manual run uses all 5 services.
 3. **unit-test (matrix).** For each changed service: checkout, JDK 17 with Maven cache, `mvn -B -ntp test`. Skipped when the count is `0`.
-4. **sonar (matrix, gate).** Starts only after the tests pass. JDK 21, `mvn verify` plus the Sonar plugin, project key `jhansi-112_<service>`. If `SONAR_TOKEN` is empty the step prints a skip message.
+4. **sonar (matrix, gate).** Starts only after the tests pass. JDK 21, `mvn verify` plus the Sonar plugin, project key `jhansi-112_<service>`.
 5. **docker-push (matrix).** Starts only after tests and Sonar pass. Never on pull requests. Buildx, Docker Hub login with secrets, then build and push two tags: commit SHA and `latest`.
 6. **Verified artifact.** Docker Hub shows 5 repositories, each with `latest` and a commit-SHA tag. SonarCloud shows 5 projects with Quality Gate **Passed**.
 7. **Self-hosted path (manual).** `healthcare-selfhosted-ci.yml` runs on my EC2 runner: runner details, unit tests, Docker build of `doctor-service`.
 8. **Traceability.** The commit and pull request carry `CP-1`, so Jira shows them on the epic.
 
----
+<a id="prerequisites"></a>
+<img src="assets/diagrams/sec-5.svg" width="100%" alt="Prerequisites">
 
-<img src="assets/diagrams/sec-6.svg" width="100%" alt="section 6">
+## 📚 Prerequisites
 
-## 6. Git Branching, Issue Tracking & Security Posture
+### Accounts
+- **GitHub** account with the repository `HealthCare-APP` (fork).
+- **SonarCloud** organization with 5 projects.
+- **Docker Hub** account and an access token.
+- **Jira** project `CP` with epic CP-1.
+- **AWS** account for one EC2 `t3.micro` server.
+
+### Tools on my machine
+- Windows with **WSL2 Ubuntu** and **VS Code** (Remote-WSL).
+- **Git**, **Java 17 (OpenJDK)**, **Maven**, **Docker**, `curl`, `unzip`, `jq`.
+
+### Secrets and variables
+| Name | Type | Used by |
+|---|---|---|
+| `DOCKER_USERNAME` | Secret | `docker-push` login |
+| `DOCKER_PASSWORD` | Secret (Docker Hub access token) | `docker-push` login |
+| `SONAR_TOKEN` | Secret | `sonar` job |
+| `SONAR_ORGANIZATION` | Variable | `sonar` job |
+
+<a id="structure"></a>
+<img src="assets/diagrams/sec-6.svg" width="100%" alt="Project Structure">
+
+## 📁 Project Structure
+
+```text
+HealthCare-APP/
+├── README.md
+├── assets/
+│   ├── diagrams/
+│   └── screenshots/                     (90 screenshots, WebP)
+├── .github/
+│   └── workflows/
+│       ├── healthcare-path-ci.yml       active, path-based pipeline
+│       ├── healthcare-ci.yml            manual, full pipeline
+│       ├── healthcare-selfhosted-ci.yml manual, EC2 runner job
+│       ├── java-services-ci.yml         disabled legacy baseline configuration
+│       └── java-services-path-ci.yml    disabled legacy baseline configuration
+├── .gitignore
+└── healthcare-microservices/
+    ├── appointment-service/   (pom.xml, src/, Dockerfile)
+    ├── doctor-service/
+    ├── patient-service/
+    ├── report-service/
+    └── user-service/
+```
+
+<a id="decisions"></a>
+<img src="assets/diagrams/sec-7.svg" width="100%" alt="Design Decisions">
+
+## 🧭 Design Decisions
+
+| Decision | Why I chose it |
+|---|---|
+| **Matrix over 5 services** | Tests run in parallel. Total time is the slowest service, not the sum. |
+| **`fail-fast: false`** | A failure in one service does not hide the results of the others. |
+| **`timeout-minutes` on jobs and steps** | A hung step cannot burn build minutes. |
+| **Maven cache (`cache: maven`)** | Dependencies are restored, not downloaded again. |
+| **`needs` gates** | Order is tests → Sonar → image. Broken code never reaches the registry. |
+| **Sonar on JDK 21** | The scanner needs a newer Java than the app (Java 17). |
+| **Tags: commit SHA + `latest`** | SHA is immutable and traceable. `latest` is a moving pointer for convenience. |
+| **`if: github.event_name != 'pull_request'` on image push** | Unreviewed code never pushes an image. |
+| **Path filter + `jq length`** | Only changed services build. A count of `0` skips every job. |
+| **Full pipeline is manual-only** | Removes duplicate runs once the path workflow handles pushes. |
+| **Read-only `GITHUB_TOKEN`** | Least privilege. A compromised step cannot write to the repo. |
+| **Self-hosted runner: manual trigger, label `java-build`** | A public repo plus a self-hosted runner is a risk. Only a manual run, from me, can reach the server. |
+| **Multi-stage Dockerfile** | The final image has the JRE and the jar only, not Maven or the sources. |
+
+<a id="git-security"></a>
+<img src="assets/diagrams/sec-8.svg" width="100%" alt="Git, Jira and Security">
+
+## 🔐 Git, Jira and Security
 
 | Area | Control |
 |---|---|
 | **Branch naming** | Jira key first: `CP-1-ci-pipeline-health-care-app`. Default branch stays `master`. |
 | **Commit naming** | Short, one idea per commit, key first for ticket work: `CP-1 Link Jira epic in README`. |
 | **Pull requests** | Ticket key in the title. PR #3 was merged and Jira shows it as MERGED. |
-| **Issue tracking** | Jira project `CP`, epic **CP-1 "CI Pipeline – HealthCare-APP"**, one ticket per stage. |
+| **Issue tracking** | Jira project `CP`, epic **CP-1 "CI Pipeline – HealthCare-APP"**. |
 | **Secret hygiene** | `DOCKER_USERNAME`, `DOCKER_PASSWORD` (a Docker Hub access token) and `SONAR_TOKEN` are GitHub secrets. `SONAR_ORGANIZATION` is a repository variable. Tokens are tested with `read -s` and removed with `unset`. Nothing secret is in the repo. |
 | **Least privilege** | `permissions: contents: read` on every workflow. `pull-requests: read` on the path workflow. |
-| **Self-hosted runner risk** | Public repo: fork pull requests need approval ("Require approval for all external contributors"). The EC2 job is manual-only. |
+| **Self-hosted runner risk** | Public repo: fork pull requests need approval. The EC2 job is manual-only. |
 | **Pre-commit habit** | `git status --short` and `git diff --stat` before every commit. `.gitignore` keeps `target/` out of Git. |
 
----
+<a id="steps"></a>
+<img src="assets/diagrams/sec-9.svg" width="100%" alt="Implementation Steps">
 
-<img src="assets/diagrams/sec-7.svg" width="100%" alt="section 7">
+## 🚀 Implementation Steps
 
-## 7. Step-by-Step Implementation Log
+<img src="assets/diagrams/stage-1.svg" width="100%" alt="Step 1">
 
-| # | Stage |
-|---|---|
-| 1 | [Accounts and repository](#stage-1-accounts-and-repository) |
-| 2 | [Local toolchain and manual build](#stage-2-local-toolchain-and-manual-build) |
-| 3 | [Secrets and variables](#stage-3-secrets-and-variables) |
-| 4 | [First CI workflow: unit tests and Sonar](#stage-4-first-ci-workflow-unit-tests-and-sonar) |
-| 5 | [Docker push to Docker Hub](#stage-5-docker-push-to-docker-hub) |
-| 6 | [Path-based CI and the duplicate-run fix](#stage-6-path-based-ci-and-the-duplicate-run-fix) |
-| 7 | [Self-hosted runner on AWS EC2](#stage-7-self-hosted-runner-on-aws-ec2) |
-| 8 | [README, Jira link and wrap-up](#stage-8-readme-jira-link-and-wrap-up) |
+<a id="step-1"></a>
 
-<img src="assets/diagrams/stage-1.svg" width="100%" alt="Stage 1">
-
-### Stage 1: Accounts and repository
+### Step 1: Accounts and repository
 
 > [!NOTE]
 > **Objective.** Create the accounts and the repository that the pipeline depends on, before writing any workflow.
@@ -197,9 +265,11 @@ flowchart LR
 
 ---
 
-<img src="assets/diagrams/stage-2.svg" width="100%" alt="Stage 2">
+<img src="assets/diagrams/stage-2.svg" width="100%" alt="Step 2">
 
-### Stage 2: Local toolchain and manual build
+<a id="step-2"></a>
+
+### Step 2: Local toolchain and manual build
 
 > [!NOTE]
 > **Objective.** Prove that one service builds, tests, runs and containerizes on my own machine.
@@ -325,7 +395,7 @@ docker images | grep doctor-service
 | `docker images \| grep doctor-service` | Lists local images. `grep` keeps only the doctor-service line. |
 
 
-**Dockerfile built in this stage** (`healthcare-microservices/doctor-service/Dockerfile`)
+**Dockerfile built in this step** (`healthcare-microservices/doctor-service/Dockerfile`)
 
 ```dockerfile
 FROM maven:3.9.8-eclipse-temurin-17 AS build
@@ -372,7 +442,7 @@ ENTRYPOINT ["sh", "-c", "exec java $JAVA_TOOL_OPTIONS -jar /app/app.jar"]
 > - `NO_PUBKEY` on the Docker apt source → key downloaded again, source added again.
 > - `Password authentication is not supported` on push → `git credential-cache exit`, then push with a token.
 
-**Screenshots for stage 2: 11, in the order I did the work**
+**Screenshots for step 2: 11, in the order I did the work**
 
 **2.1 Git push blocked, then fixed** · *Ubuntu terminal*
 
@@ -442,9 +512,11 @@ ENTRYPOINT ["sh", "-c", "exec java $JAVA_TOOL_OPTIONS -jar /app/app.jar"]
 
 ---
 
-<img src="assets/diagrams/stage-3.svg" width="100%" alt="Stage 3">
+<img src="assets/diagrams/stage-3.svg" width="100%" alt="Step 3">
 
-### Stage 3: Secrets and variables
+<a id="step-3"></a>
+
+### Step 3: Secrets and variables
 
 > [!NOTE]
 > **Objective.** Give the pipeline its credentials without putting them in the code.
@@ -490,7 +562,7 @@ unset SONAR_TOKEN_TEST
 | `unset SONAR_TOKEN_TEST` | Deletes the token variable from the shell. |
 
 
-**Screenshots for stage 3: 4, in the order I did the work**
+**Screenshots for step 3: 4, in the order I did the work**
 
 **3.1 Docker login and Sonar token check** · *VS Code*
 
@@ -518,9 +590,11 @@ unset SONAR_TOKEN_TEST
 
 ---
 
-<img src="assets/diagrams/stage-4.svg" width="100%" alt="Stage 4">
+<img src="assets/diagrams/stage-4.svg" width="100%" alt="Step 4">
 
-### Stage 4: First CI workflow: unit tests and Sonar
+<a id="step-4"></a>
+
+### Step 4: First CI workflow: unit tests and Sonar
 
 > [!NOTE]
 > **Objective.** Build the first pipeline: parallel unit tests for 5 services, then a SonarCloud scan.
@@ -727,7 +801,7 @@ jobs:
 > - `invalid header value` in Sonar (run #9) → hidden line break in `SONAR_TOKEN`; saved the secret again as one clean line; run #9 then passed in 55 s.
 > - Quality Gate `Not computed` on the first analysis → run #10 showed all 5 Passed.
 
-**Screenshots for stage 4: 12, in the order I did the work**
+**Screenshots for step 4: 12, in the order I did the work**
 
 **4.1 Create healthcare-ci.yml** · *VS Code*
 
@@ -803,9 +877,11 @@ jobs:
 
 ---
 
-<img src="assets/diagrams/stage-5.svg" width="100%" alt="Stage 5">
+<img src="assets/diagrams/stage-5.svg" width="100%" alt="Step 5">
 
-### Stage 5: Docker push to Docker Hub
+<a id="step-5"></a>
+
+### Step 5: Docker push to Docker Hub
 
 > [!NOTE]
 > **Objective.** Build one Docker image per service after the quality gates pass, and push it to Docker Hub.
@@ -985,7 +1061,7 @@ git push
 >
 > - Images must never be pushed from a pull request → `if: github.event_name != 'pull_request'` on the job.
 
-**Screenshots for stage 5: 14, in the order I did the work**
+**Screenshots for step 5: 14, in the order I did the work**
 
 **5.1 Add docker-push job** · *VS Code*
 
@@ -1073,9 +1149,11 @@ git push
 
 ---
 
-<img src="assets/diagrams/stage-6.svg" width="100%" alt="Stage 6">
+<img src="assets/diagrams/stage-6.svg" width="100%" alt="Step 6">
 
-### Stage 6: Path-based CI and the duplicate-run fix
+<a id="step-6"></a>
+
+### Step 6: Path-based CI and the duplicate-run fix
 
 > [!NOTE]
 > **Objective.** Build only the services whose folders changed, and stop duplicate runs.
@@ -1446,7 +1524,7 @@ git push
 > - Every job skipped → `outputs.count` does not exist; counted the list with `jq length`.
 > - Two workflows on one push → disabled the two legacy baseline workflows and made `healthcare-ci.yml` manual-only (commit `180837b`).
 
-**Screenshots for stage 6: 25, in the order I did the work**
+**Screenshots for step 6: 25, in the order I did the work**
 
 **6.1 Write healthcare-path-ci.yml** · *VS Code*
 
@@ -1600,9 +1678,11 @@ git push
 
 ---
 
-<img src="assets/diagrams/stage-7.svg" width="100%" alt="Stage 7">
+<img src="assets/diagrams/stage-7.svg" width="100%" alt="Step 7">
 
-### Stage 7: Self-hosted runner on AWS EC2
+<a id="step-7"></a>
+
+### Step 7: Self-hosted runner on AWS EC2
 
 > [!NOTE]
 > **Objective.** Run a job on my own server, a self-hosted runner on AWS EC2.
@@ -1793,7 +1873,7 @@ jobs:
 > - `docker` permission denied → `usermod -aG docker ubuntu`, log in again.
 > - `No space left on device` → grew the disk from 8 to 20 GiB with `growpart` and `resize2fs`.
 
-**Screenshots for stage 7: 20, in the order I did the work**
+**Screenshots for step 7: 20, in the order I did the work**
 
 **7.1 EC2 instance running** · *Browser*
 
@@ -1917,9 +1997,11 @@ jobs:
 
 ---
 
-<img src="assets/diagrams/stage-8.svg" width="100%" alt="Stage 8">
+<img src="assets/diagrams/stage-8.svg" width="100%" alt="Step 8">
 
-### Stage 8: README, Jira link and wrap-up
+<a id="step-8"></a>
+
+### Step 8: README, Jira link and wrap-up
 
 > [!NOTE]
 > **Objective.** Document the pipeline and connect the code to the Jira ticket.
@@ -1968,7 +2050,7 @@ git push -u origin CP-1-ci-pipeline-health-care-app
 | `git push -u origin CP-1-ci-pipeline-health-care-app` | Pushes the branch and sets it as upstream, so later `git push` needs no arguments. |
 
 
-**Screenshots for stage 8: 4, in the order I did the work**
+**Screenshots for step 8: 4, in the order I did the work**
 
 **8.1 README commit af7a914** · *VS Code*
 
@@ -1996,31 +2078,31 @@ git push -u origin CP-1-ci-pipeline-health-care-app
 
 ---
 
-## 8. Errors & Root-Cause Troubleshooting
+<a id="troubleshooting"></a>
+<img src="assets/diagrams/sec-10.svg" width="100%" alt="Troubleshooting">
+
+## 🛠️ Troubleshooting
 
 | # | Symptom | Root cause (from the logs) | Exact fix applied | Verification result |
 |---|---|---|---|---|
 | 1 | Repo name had a typo (`Heath`) | The fork was named with a spelling mistake | Renamed the repo to `HealthCare-APP` | URLs, badges and workflow links use the clean name |
-| 2 | `NO_PUBKEY` while adding the Docker apt source | Several commands were pasted together, so the key file was never saved | Removed the source, downloaded the key again, checked the file, added the source again (`docker.io` from Ubuntu is the fallback) | `docker run hello-world` printed `Hello from Docker!` |
+| 2 | `NO_PUBKEY` while adding the Docker apt source | Several commands were pasted together, so the key file was never saved | Removed the source, downloaded the key again, checked the file, added the source again | `docker run hello-world` printed `Hello from Docker!` |
 | 3 | `sudo` said Authentication failed | Wrong password typed | Typed it again | `sudo service docker start` ran |
 | 4 | `git push`: `Invalid username or token. Password authentication is not supported` | GitHub no longer accepts the account password | `git credential-cache exit`, then push with a personal access token | Push finished: `master -> master` |
 | 5 | Sonar jobs failed: `Failed to query JRE metadata: invalid header value` (run #9) | The `SONAR_TOKEN` secret contained a hidden line break | Saved the secret again as one clean line, then re-ran all jobs | Run #9 finished **Success in 55 s**. SonarCloud showed the first analysis of all 5 projects |
 | 6 | SonarCloud Quality Gate showed **Not computed** | First analysis has nothing to compare with | Expected on a first analysis. Ran the pipeline again | Run #10: all 5 projects **Passed** |
 | 7 | Every job was **skipped** in the path workflow | The filter step has no `outputs.count`, so the count was empty | Count the `changes` list with `jq length` | Run #4 built all 5 (**2 m 23 s**). Run #5 built **only `doctor-service`** (**2 m 48 s**) |
 | 8 | Two workflows ran for the same commit (HealthCare CI #12 and Path CI #5), so images were pushed twice | Legacy baseline workflows and `healthcare-ci.yml` also triggered on push | Disabled the two legacy baseline workflows. Made `healthcare-ci.yml` manual-only (commit `180837b`) | Run #6 (commit `4a057b7`) ran **only Path CI**, Success in **2 m 33 s**. Docker Hub got the new tag `4a057b76...` |
-| 9 | Risk: images could be pushed from pull requests | No event check on the image job | `if: ${{ github.event_name != 'pull_request' }}` on `docker-push` | Condition is in the `docker-push` job (stage 5 YAML, line 104) |
+| 9 | Risk: images could be pushed from pull requests | No event check on the image job | `if: ${{ github.event_name != 'pull_request' }}` on `docker-push` | Condition is in the `docker-push` job (step 5 YAML) |
 | 10 | Build folders could be committed | No `.gitignore` | Added `.gitignore` (`target/` and editor files) | File is in the repo root (see the tree) |
-| 11 | `java` and `mvn` not found on the new EC2 server | Not installed. The install was pasted with other commands | Ran the install as its own command: `sudo apt install -y git curl unzip openjdk-17-jdk maven` | Version output shown in the stage 7 screenshots |
+| 11 | `java` and `mvn` not found on the new EC2 server | Not installed. The install was pasted with other commands | Ran the install as its own command: `sudo apt install -y git curl unzip openjdk-17-jdk maven` | Version output shown in the step 7 screenshots |
 | 12 | `docker`: permission denied on EC2 | `ubuntu` user not in the `docker` group | `sudo usermod -aG docker ubuntu`, then log out and in | `docker run hello-world` worked |
 | 13 | `No space left on device` on the runner job | 8 GiB disk was full after installs | Freed space. Grew the volume to **20 GiB** (`growpart`, `resize2fs`) | Run #1 attempt 2: **Success in 1 m 33 s**. Run #2: **Success in 35 s** |
 
----
+<a id="results"></a>
+<img src="assets/diagrams/sec-11.svg" width="100%" alt="Verified Results">
 
-<img src="assets/diagrams/sec-9.svg" width="100%" alt="section 9">
-
-## 9. Verified Results
-
-### Verified results
+## 📊 Verified Results
 
 - Full pipeline, run #10: **15 green jobs** (5 unit tests, 5 Sonar scans, 5 image pushes) in **2 m 37 s**.
 - 5 SonarCloud projects, Quality Gate **Passed**.
@@ -2029,36 +2111,25 @@ git push -u origin CP-1-ci-pipeline-health-care-app
 - Self-hosted EC2 runner: run #1 **1 m 33 s**, run #2 **35 s**. At the end the runner shows Offline because the EC2 server is stopped to save cost.
 - Pull request #3 merged. Jira CP-1 shows it as MERGED. The repo shows 24 commits. The compare page against the upstream repository shows 20 commits and 45 files changed.
 
----
+### Verification checklist
 
-<img src="assets/diagrams/sec-10.svg" width="100%" alt="section 10">
+- [x] 5 services build and pass unit tests
+- [x] 5 SonarCloud projects analysed, Quality Gate Passed
+- [x] 5 Docker images pushed with commit SHA and `latest`
+- [x] Only the changed service builds (path filter)
+- [x] Duplicate workflow runs removed
+- [x] Self-hosted runner job succeeded on AWS EC2
+- [x] Jira epic CP-1 linked to branch, commit and pull request
+- [x] No secret stored in the repository
 
-## 10. Repository Directory Tree & Reproduction Steps
+<a id="success"></a>
+<img src="assets/diagrams/sec-12.svg" width="100%" alt="Success">
 
-```text
-HealthCare-APP/
-├── README.md
-├── assets/
-│   ├── diagrams/
-│   │   └── architecture-animated.svg
-│   └── screenshots/                     (90 screenshots, WebP)
-├── .github/
-│   └── workflows/
-│       ├── healthcare-path-ci.yml       active, path-based pipeline
-│       ├── healthcare-ci.yml            manual, full pipeline
-│       ├── healthcare-selfhosted-ci.yml manual, EC2 runner job
-│       ├── java-services-ci.yml         disabled legacy baseline configuration
-│       └── java-services-path-ci.yml    disabled legacy baseline configuration
-├── .gitignore
-└── healthcare-microservices/
-    ├── appointment-service/   (pom.xml, src/, Dockerfile)
-    ├── doctor-service/
-    ├── patient-service/
-    ├── report-service/
-    └── user-service/
-```
+## 🎉 Success
 
-### Reproduction steps
+**The pipeline works end to end. A push to one service folder now builds, tests, scans and packages only that service, and every image traces back to its commit.**
+
+### Reproduce it
 
 1. Fork the repository and keep the default branch `master`.
 2. Create a SonarCloud organization and 5 projects named `<org>_<service>`. Create a Docker Hub access token.
@@ -2069,4 +2140,18 @@ HealthCare-APP/
 7. Change one file in one service folder and push. Only that service builds.
 8. For the runner job: start an Ubuntu 24.04 server, install Java 17, Maven and Docker, register a runner with label `java-build` from the **Add new self-hosted runner** page, then run **HealthCare Self-Hosted CI**.
 
-<div align="center"><sub>Designed, implemented and documented by Jhansi Bukke · GitHub Actions · Maven · SonarCloud · Docker · AWS EC2 · Jira</sub></div>
+<a id="author"></a>
+## 🛠️ Author
+
+Designed, implemented and documented by **Jhansi Bukke** 💡
+
+- **GitHub**: [@Jhansi-112](https://github.com/Jhansi-112)
+- **Repository**: [HealthCare-APP](https://github.com/Jhansi-112/HealthCare-APP)
+
+---
+
+## ⭐ Support
+
+If this guide helped you, please star ⭐ the repository.
+
+<div align="center"><sub>GitHub Actions · Maven · SonarCloud · Docker · AWS EC2 · Jira</sub></div>
